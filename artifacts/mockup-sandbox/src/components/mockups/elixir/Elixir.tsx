@@ -156,11 +156,13 @@ export function Elixir() {
             {filteredProducts.length ? filteredProducts.map((product, index) => <article className="elix-card" key={product.id} style={{ animationDelay: `${index * 70}ms` }}>
               <div className="elix-card-image">
                 <img src={`/__mockup/images/${product.image}`} alt={product.name} />
-                <div className="elix-printed-label" aria-label={`ملصق إكسير على عبوة ${product.name}`}>
-                  <span className="elix-label-brand" dir="ltr"><Leaf aria-hidden="true" size={12} /> ELIXIR</span>
-                  <b className="elix-label-arabic">إكسير</b>
-                  <span className="elix-label-slogan">نقاء يتجدّد</span>
-                  <i aria-hidden="true" />
+                <div className={`elix-printed-label elix-label-product-${product.id}`} aria-label={`هوية إكسير واسم ${product.name}`}>
+                  <span className="elix-label-brand-stack">
+                    <span className="elix-label-brand" dir="ltr"><Leaf aria-hidden="true" size={10} /> ELIXIR</span>
+                    <b className="elix-label-arabic">إكسير</b>
+                    <span className="elix-label-slogan">نقاء يتجدّد</span>
+                  </span>
+                  <span className="elix-label-rule" aria-hidden="true" />
                   <strong>{product.name}</strong>
                 </div>
                 <button className={`elix-card-fav ${wishlist.includes(product.id) ? "is-fav" : ""}`} aria-label={wishlist.includes(product.id) ? "إزالة من المفضلة" : "إضافة للمفضلة"} onClick={() => toggleFavorite(product.id)}><Heart /></button>
@@ -206,7 +208,7 @@ export function Elixir() {
         </aside>
       </>}
       {quick && <><div className="elix-overlay" onClick={() => setQuick(null)} /><div className="elix-modal-wrap" onClick={() => setQuick(null)}><section className="elix-modal" role="dialog" aria-modal="true" aria-label={`تفاصيل ${quick.name}`} onClick={(e) => e.stopPropagation()}>
-         <button className="elix-icon-btn elix-modal-close" aria-label="إغلاق" onClick={() => setQuick(null)}><X /></button><div className="elix-modal-image"><img src={`/__mockup/images/${quick.image}`} alt={quick.name} /><div className="elix-printed-label" aria-hidden="true"><span className="elix-label-brand" dir="ltr"><Leaf size={12} /> ELIXIR</span><b className="elix-label-arabic">إكسير</b><span className="elix-label-slogan">نقاء يتجدّد</span><i /><strong>{quick.name}</strong></div></div>
+         <button className="elix-icon-btn elix-modal-close" aria-label="إغلاق" onClick={() => setQuick(null)}><X /></button><div className="elix-modal-image"><img src={`/__mockup/images/${quick.image}`} alt={quick.name} /><div className="elix-printed-label elix-modal-label" aria-hidden="true"><span className="elix-label-brand-stack"><span className="elix-label-brand" dir="ltr"><Leaf size={10} /> ELIXIR</span><b className="elix-label-arabic">إكسير</b><span className="elix-label-slogan">نقاء يتجدّد</span></span><span className="elix-label-rule" /><strong>{quick.name}</strong></div></div>
          <div className="elix-modal-content"><span className="elix-kicker">{quick.type} · تقييم {quick.rating}</span><h2>{quick.name}</h2><p>{quick.description}، بتركيبة تتناغم مع طقسكِ اليومي.</p><div className="elix-detail-block"><b>تلائم</b><p>بشرة {quick.skin.join("، ")} · عناية بـ{quick.concern.join("، ")}</p></div><div className="elix-detail-block"><b>مكونات مختارة</b><p>{quick.ingredients}</p></div><div className="elix-detail-block"><b>طريقة الاستخدام</b><p>{quick.use}</p></div><div className="elix-modal-bottom"><span className="elix-price">{currency(quick.price)}</span><button className="elix-button" onClick={() => { addToCart(quick.id); setQuick(null); }}>أضيفي للسلة <ShoppingBag /></button></div></div>
       </section></div></>}
       {toast && <div className="elix-toast" role="status"><Check />{toast}</div>}
