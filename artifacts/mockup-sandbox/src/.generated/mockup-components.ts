@@ -4,5 +4,6 @@ export const modules: ModuleMap = {
   "./components/mockups/elixir/EditorialStory.tsx": () => import("../components/mockups/elixir/EditorialStory.tsx"),
   "./components/mockups/elixir/Elixir.tsx": () => import("../components/mockups/elixir/Elixir.tsx"),
   "./components/mockups/elixir/ElixirRoutine.tsx": () => import("../components/mockups/elixir/ElixirRoutine.tsx"),
+  "./components/mockups/elixir/ElixirSequence.tsx": () => import("../components/mockups/elixir/ElixirSequence.tsx"),
   "./components/mockups/elixir/QuietLab.tsx": () => import("../components/mockups/elixir/QuietLab.tsx")
 };
