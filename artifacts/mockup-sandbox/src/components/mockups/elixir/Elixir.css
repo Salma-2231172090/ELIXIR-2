@@ -1,0 +1,87 @@
+.elixir .elix-brand {
+  display: block;
+  justify-self: start;
+}
+
+.elixir .elix-brand-lockup {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+}
+
+.elixir .elix-wordmark {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  direction: ltr;
+  color: var(--chocolate);
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 23px;
+  letter-spacing: 0.025em;
+  line-height: 0.94;
+}
+
+.elixir .elix-brand-mark {
+  display: block;
+  width: 28px;
+  height: 29px;
+  margin-inline: -1px;
+  border: 0;
+  border-radius: 0;
+  color: var(--chocolate);
+  overflow: visible;
+}
+
+.elixir .elix-brand-name {
+  color: var(--chocolate);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  line-height: 1;
+}
+
+.elixir .elix-opening-quote-band {
+  padding-top: 22px;
+}
+
+.elixir .elix-opening-quote {
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+  padding: 0 14px 14px;
+  border-right: 2px solid var(--blue);
+  color: var(--chocolate);
+  font-size: clamp(15px, 1.45vw, 18px);
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  line-height: 1.7;
+}
+
+.elixir .elix-footer .elix-wordmark,
+.elixir .elix-footer .elix-brand-name {
+  color: var(--ivory);
+}
+
+@media (max-width: 650px) {
+  .elixir .elix-wordmark {
+    font-size: 20px;
+  }
+
+  .elixir .elix-brand-mark {
+    width: 25px;
+    height: 26px;
+  }
+
+  .elixir .elix-brand-name {
+    font-size: 11px;
+  }
+
+  .elixir .elix-opening-quote-band {
+    padding-top: 17px;
+  }
+
+  .elixir .elix-opening-quote {
+    font-size: 15px;
+  }
+}

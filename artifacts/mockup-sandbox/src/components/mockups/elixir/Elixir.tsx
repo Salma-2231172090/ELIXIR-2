@@ -4,6 +4,7 @@ import {
   Search, ShoppingBag, Star, Trash2, X, Droplets, Leaf, ShieldCheck,
 } from "lucide-react";
 import "./_group.css";
+import "./Elixir.css";
 
 type Product = {
   id: number; name: string; type: string; category: string; description: string;
@@ -84,7 +85,10 @@ export function Elixir() {
       <header className="elix-head">
         <nav className="elix-container elix-nav" aria-label="التنقل الرئيسي">
           <a href="#home" className="elix-brand" onClick={(e) => { e.preventDefault(); scrollTo("home"); }}>
-            <span className="elix-brand-mark">إ</span><span className="elix-brand-name">إكسير<small>ELIXIR</small></span>
+            <span className="elix-brand-lockup" aria-label="ELIXIR إكسير">
+              <span className="elix-wordmark" dir="ltr"><span>ELI</span><svg className="elix-brand-mark" viewBox="0 0 52 44" aria-hidden="true"><path d="M25 38C18 28 13 17 8 5c10 3 18 10 19 21C28 17 35 9 45 5c-3 12-8 22-17 33M11 16c7 1 12 5 15 11m15-11c-6 1-11 5-14 11M26 38C20 34 14 32 7 33m20 5c6-5 12-7 19-8" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round"/><circle cx="42" cy="5" r="3.2" fill="#92A8C2"/></svg><span>IR</span></span>
+              <span className="elix-brand-name">إكسير</span>
+            </span>
           </a>
           <div className="elix-links">
             <a href="#home" onClick={(e) => { e.preventDefault(); scrollTo("home"); }}>الرئيسية</a>
@@ -107,6 +111,9 @@ export function Elixir() {
       </header>
 
       <main>
+        <section className="elix-container elix-opening-quote-band" aria-label="فلسفة إكسير">
+          <p className="elix-opening-quote">«العناية ليست إضافةً للجمال، بل عودةٌ لطيفة إلى الذات.»</p>
+        </section>
         <section className="elix-container elix-hero" id="home">
           <div className="elix-hero-copy">
             <span className="elix-kicker">طقسٌ من النقاء اليومي</span>
@@ -123,7 +130,7 @@ export function Elixir() {
         </section>
 
         <section className="elix-container elix-story" id="story">
-          <div><span className="elix-kicker">حكاية إكسير</span><h2 className="elix-display">البساطة،<br />حين تصبح طقساً.</h2></div>
+          <div><span className="elix-kicker">حكاية إكسير</span><h2 className="elix-display">التفاصيل الصغيرة,<br />تصنع الفارق</h2></div>
           <div className="elix-story-copy"><p>في إكسير، نؤمن أن الجمال لا يحتاج إلى الكثير؛ بل إلى ما يشبهكِ. نختار مكوناتنا بعناية، ونصوغها في تركيبات لطيفة تمنح البشرة مساحة لتكون على طبيعتها.</p><p>من خيرات الأرض العربية، إلى تفاصيل روتينكِ اليومي — عناية هادئة، صادقة، ومصممة لترافقكِ كما أنتِ.</p><div className="elix-story-sign"><span /> جمالكِ على مهل</div></div>
         </section>
 
@@ -165,7 +172,7 @@ export function Elixir() {
       <footer className="elix-footer">
         <div className="elix-container">
           <div className="elix-footer-main">
-            <div className="elix-footer-intro"><a className="elix-brand" href="#home" onClick={(e) => { e.preventDefault(); scrollTo("home"); }}><span className="elix-brand-mark">إ</span><span className="elix-brand-name">إكسير<small>ELIXIR</small></span></a><p>إكسير.. سرّ العناية، وجمال يبدأ بالاهتمام.</p></div>
+            <div className="elix-footer-intro"><a className="elix-brand" href="#home" onClick={(e) => { e.preventDefault(); scrollTo("home"); }}><span className="elix-brand-lockup" aria-label="ELIXIR إكسير"><span className="elix-wordmark" dir="ltr"><span>ELI</span><svg className="elix-brand-mark" viewBox="0 0 52 44" aria-hidden="true"><path d="M25 38C18 28 13 17 8 5c10 3 18 10 19 21C28 17 35 9 45 5c-3 12-8 22-17 33M11 16c7 1 12 5 15 11m15-11c-6 1-11 5-14 11M26 38C20 34 14 32 7 33m20 5c6-5 12-7 19-8" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round"/><circle cx="42" cy="5" r="3.2" fill="#92A8C2"/></svg><span>IR</span></span><span className="elix-brand-name">إكسير</span></span></a><p>إكسير.. سرّ العناية، وجمال يبدأ بالاهتمام.</p></div>
             <div><h3>اكتشفي إكسير</h3><div className="elix-footer-links"><a href="#products" onClick={(e) => { e.preventDefault(); scrollTo("products"); }}>منتجاتنا</a><a href="#quiz" onClick={(e) => { e.preventDefault(); scrollTo("quiz"); }}>اختبري بشرتكِ</a><a href="#story" onClick={(e) => { e.preventDefault(); scrollTo("story"); }}>قصتنا</a></div></div>
             <div className="elix-newsletter"><h3>رسائل على مهل</h3><p>تأمّلات صغيرة ونصائح عناية، تصلكِ من حين لآخر.</p><form className="elix-newsletter-form" onSubmit={submitNewsletter}><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="بريدكِ الإلكتروني" aria-label="بريدك الإلكتروني" /><button type="submit">أخبريني <ArrowLeft /></button></form><p className="elix-prototype-note">{newsletterMessage || "نموذج تجريبي — لا يتم حفظ البريد أو إرسال اشتراك فعلي."}</p></div>
           </div>

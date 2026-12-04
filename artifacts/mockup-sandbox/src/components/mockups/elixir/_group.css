@@ -116,8 +116,6 @@
 .elixir .elix-promise-sep { width: 1px; height: 30px; background: var(--line); }
 .elixir .elix-footer { background: var(--chocolate); color: var(--ivory); padding: 69px 0 24px; }
 .elixir .elix-footer-main { display: grid; grid-template-columns: 1.1fr .7fr 1.25fr; gap: 70px; padding-bottom: 54px; }
-.elixir .elix-footer .elix-brand-mark { border-color: #a5b7c9; color: #a5b7c9; }
-.elixir .elix-footer .elix-brand-name small { color: #baa99a; }
 .elixir .elix-footer-intro p { max-width: 270px; font-size: 12px; line-height: 1.9; color: #c1b3a7; margin: 17px 0 0; }
 .elixir .elix-footer h3 { font-size: 12px; font-weight: 500; margin: 0 0 17px; color: #b8c5d1; }
 .elixir .elix-footer-links { display: grid; gap: 11px; color: #c8b9ad; font-size: 12px; }
