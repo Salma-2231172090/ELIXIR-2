@@ -13,10 +13,10 @@ type Product = {
 };
 type CartLine = { id: number; quantity: number };
 const products: Product[] = [
-  { id: 1, name: "غسول الصفاء اللطيف", type: "غسول", category: "غسول", description: "تنظيف نقي يحفظ توازن البشرة الطبيعي", price: 8.5, rating: "٤٫٩", image: "elixir-cleanser.jpg", ingredients: "ماء الورد الدمشقي، خلاصة البابونج، ومستخلص الشوفان المهدئ.", use: "دلّكي كمية صغيرة على بشرة مبللة صباحاً ومساءً، ثم اشطفيها بماء فاتر.", skin: ["جافة", "مختلطة", "حساسة"], concern: ["جفاف", "بهتان", "احمرار"] },
-  { id: 2, name: "سيروم الإشراق", type: "سيروم", category: "سيروم", description: "لمسة مضيئة تعيد للبشرة نضارتها", price: 14.75, rating: "٤٫٨", image: "elixir-serum.jpg", ingredients: "فيتامين سي المستقر، حمض الهيالورونيك، وخلاصة الرمان.", use: "ضعي ٣ قطرات على بشرة نظيفة، وربّتي بلطف حتى الامتصاص.", skin: ["مختلطة", "دهنية", "عادية"], concern: ["بهتان", "تصبغات", "ملمس"] },
-  { id: 3, name: "كريم الندى المرطب", type: "ترطيب", category: "ترطيب", description: "ترطيب عميق بملمس حريري خفيف", price: 12, rating: "٥٫٠", image: "elixir-moisturizer.jpg", ingredients: "زبدة الشيا، السيراميد النباتي، وزيت بذور التين الشوكي.", use: "وزّعي طبقة رقيقة على الوجه والرقبة بعد السيروم صباحاً ومساءً.", skin: ["جافة", "عادية", "حساسة"], concern: ["جفاف", "شد", "احمرار"] },
-  { id: 4, name: "تونر توازن الورد", type: "تونر", category: "سيروم", description: "انتعاش هادئ ومسام أكثر صفاءً", price: 9.25, rating: "٤٫٧", image: "elixir-toner.jpg", ingredients: "ماء الورد، النياسيناميد بتركيز لطيف، وخلاصة الخيار.", use: "يمسح بقطنة أو يربّت باليدين على الوجه بعد التنظيف.", skin: ["دهنية", "مختلطة", "عادية"], concern: ["مسام", "احمرار", "بهتان"] },
+  { id: 1, name: "غسول الصفاء اللطيف", type: "غسول", category: "غسول", description: "تنظيف نقي يحفظ توازن البشرة الطبيعي", price: 8.5, rating: "٤٫٩", image: "elixir-reference-cleanser.png", ingredients: "ماء الورد الدمشقي، خلاصة البابونج، ومستخلص الشوفان المهدئ.", use: "دلّكي كمية صغيرة على بشرة مبللة صباحاً ومساءً، ثم اشطفيها بماء فاتر.", skin: ["جافة", "مختلطة", "حساسة"], concern: ["جفاف", "بهتان", "احمرار"] },
+  { id: 2, name: "سيروم الإشراق", type: "سيروم", category: "سيروم", description: "لمسة مضيئة تعيد للبشرة نضارتها", price: 14.75, rating: "٤٫٨", image: "elixir-reference-serum.png", ingredients: "فيتامين سي المستقر، حمض الهيالورونيك، وخلاصة الرمان.", use: "ضعي ٣ قطرات على بشرة نظيفة، وربّتي بلطف حتى الامتصاص.", skin: ["مختلطة", "دهنية", "عادية"], concern: ["بهتان", "تصبغات", "ملمس"] },
+  { id: 3, name: "كريم الندى المرطب", type: "ترطيب", category: "ترطيب", description: "ترطيب عميق بملمس حريري خفيف", price: 12, rating: "٥٫٠", image: "elixir-reference-cream.png", ingredients: "زبدة الشيا، السيراميد النباتي، وزيت بذور التين الشوكي.", use: "وزّعي طبقة رقيقة على الوجه والرقبة بعد السيروم صباحاً ومساءً.", skin: ["جافة", "عادية", "حساسة"], concern: ["جفاف", "شد", "احمرار"] },
+  { id: 4, name: "تونر توازن الورد", type: "تونر", category: "سيروم", description: "انتعاش هادئ ومسام أكثر صفاءً", price: 9.25, rating: "٤٫٧", image: "elixir-reference-toner.png", ingredients: "ماء الورد، النياسيناميد بتركيز لطيف، وخلاصة الخيار.", use: "يمسح بقطنة أو يربّت باليدين على الوجه بعد التنظيف.", skin: ["دهنية", "مختلطة", "عادية"], concern: ["مسام", "احمرار", "بهتان"] },
   { id: 5, name: "بلسم الليل المخملي", type: "ترطيب", category: "ترطيب", description: "عناية ليلية غنية توقظ نعومة البشرة", price: 16.5, rating: "٤٫٩", image: "elixir-moisturizer.jpg", ingredients: "زيت اللوز الحلو، سكوالان نباتي، وخلاصة اللبان.", use: "استخدميه مساءً كآخر خطوة في روتينك، مع تدليك لطيف بحركات تصاعدية.", skin: ["جافة", "عادية"], concern: ["جفاف", "ملمس", "شد"] },
   { id: 6, name: "واقي الشمس اليومي", type: "حماية", category: "ترطيب", description: "حماية يومية بلمسة ناعمة غير لامعة", price: 11.5, rating: "٤٫٨", image: "elixir-sun.jpg", ingredients: "فلاتر واسعة الطيف، فيتامين إي، وخلاصة الشاي الأخضر.", use: "ضعيه بسخاء قبل التعرض للشمس بـ١٥ دقيقة وجدّديه كل ساعتين.", skin: ["جافة", "دهنية", "مختلطة", "عادية", "حساسة"], concern: ["تصبغات", "بهتان"] },
 ];
@@ -155,23 +155,17 @@ export function Elixir() {
           <div className="elix-grid">
             {filteredProducts.length ? filteredProducts.map((product, index) => <article className="elix-card" key={product.id} style={{ animationDelay: `${index * 70}ms` }}>
               <div className="elix-card-image">
-                <img src={`/__mockup/images/${product.image}`} alt={product.name} />
-                <div className={`elix-printed-label elix-label-product-${product.id}`} aria-label={`هوية إكسير واسم ${product.name}`}>
-                  <span className="elix-label-brand-stack">
-                    <span className="elix-label-brand" dir="ltr"><Leaf aria-hidden="true" size={10} /> ELIXIR</span>
-                    <b className="elix-label-arabic">إكسير</b>
-                    <span className="elix-label-slogan">نقاء يتجدّد</span>
-                  </span>
-                  <span className="elix-label-rule" aria-hidden="true" />
-                  <strong>{product.name}</strong>
-                </div>
+                <img src={`/__mockup/images/${product.image}`} alt={`${product.name} من إكسير`} />
                 <button className={`elix-card-fav ${wishlist.includes(product.id) ? "is-fav" : ""}`} aria-label={wishlist.includes(product.id) ? "إزالة من المفضلة" : "إضافة للمفضلة"} onClick={() => toggleFavorite(product.id)}><Heart /></button>
                 <button className="elix-quick" onClick={() => setQuick(product)}>معاينة سريعة</button>
               </div>
-              <div className="elix-card-meta"><span>{product.type}</span><span><Star size={12} fill="currentColor" /> {product.rating}</span></div>
-              <h3 className="elix-card-title">{product.name}</h3>
-              <button className="elix-card-details-link" onClick={() => setQuick(product)}>التفاصيل والمكونات <ArrowUpLeft size={14} /></button>
-              <div className="elix-card-bottom"><span className="elix-price">{currency(product.price)}</span><button className="elix-add" onClick={() => addToCart(product.id)}>أضيفي للسلة <ArrowUpLeft /></button></div>
+              <div className="elix-card-content">
+                <div className="elix-card-meta"><span>{product.type}</span><span><Star size={12} fill="currentColor" /> {product.rating}</span></div>
+                <h3 className="elix-card-title">{product.name}</h3>
+                <p className="elix-card-desc">{product.description}</p>
+                <button className="elix-card-details-link" onClick={() => setQuick(product)}>التفاصيل والمكونات <ArrowUpLeft size={14} /></button>
+                <div className="elix-card-bottom"><span className="elix-price">{currency(product.price)}</span><button className="elix-add" onClick={() => addToCart(product.id)}>أضيفي للسلة <ArrowUpLeft /></button></div>
+              </div>
             </article>) : <div className="elix-empty"><Search /><h3>لم نعثر على ما تبحثين عنه</h3><p>جرّبي كلمة أخرى أو اختاري فئة مختلفة.</p></div>}
           </div>
           <div className="elix-promise">

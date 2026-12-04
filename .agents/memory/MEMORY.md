@@ -1,0 +1,1 @@
+- [Elixir product presentation](elixir-product-presentation.md) — product names must stay beside images on phone and desktop.

@@ -105,10 +105,12 @@
 }
 
 .elixir .elix-card {
+  width: 100%;
+  min-width: 0;
   display: grid;
-  grid-template-columns: minmax(230px, 34%) minmax(0, 1fr);
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
   align-items: center;
-  column-gap: clamp(22px, 4vw, 56px);
+  column-gap: clamp(18px, 3vw, 42px);
   padding: 17px;
   border: 1px solid var(--line);
   background: rgba(226, 213, 195, .28);
@@ -121,8 +123,23 @@
 }
 
 .elixir .elix-card-image {
-  aspect-ratio: 1.08;
-  min-height: 245px;
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: 1.58;
+  min-height: 0;
+  align-self: stretch;
+  overflow: hidden;
+}
+
+.elixir .elix-card-content {
+  width: 100%;
+  min-width: 0;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(8px, 2vw, 28px);
+  overflow-wrap: anywhere;
 }
 
 .elixir .elix-card-meta {
@@ -131,16 +148,17 @@
 
 .elixir .elix-card-title {
   font-size: clamp(18px, 2vw, 25px);
-  margin-top: 14px;
+  margin-top: 12px;
 }
 
 .elixir .elix-card-desc {
   font-size: 14px;
   line-height: 1.8;
+  margin: 0;
 }
 
 .elixir .elix-card-bottom {
-  margin-top: 22px;
+  margin-top: 20px;
 }
 
 .elixir .elix-product-seal {
@@ -362,32 +380,64 @@
   }
 
   .elixir .elix-card {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 17px;
-    padding: 12px;
+    grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+    gap: 10px;
+    padding: 9px;
   }
 
   .elixir .elix-card-image {
-    aspect-ratio: 1.25;
+    aspect-ratio: .95;
     min-height: 0;
+  }
+
+  .elixir .elix-card-content {
+    width: 100%;
+    min-width: 0;
+    padding: 4px 3px;
   }
 
   .elixir .elix-card-meta {
     margin-top: 0;
+    font-size: 9px;
   }
 
   .elixir .elix-card-title {
-    font-size: 19px;
-    margin-top: 9px;
+    font-size: clamp(15px, 4vw, 18px);
+    margin: 7px 0 4px;
   }
 
   .elixir .elix-card-desc {
-    font-size: 12px;
-    min-height: 0;
+    font-size: 11px;
+    line-height: 1.55;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
   }
 
   .elixir .elix-card-bottom {
-    margin-top: 12px;
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+    padding-top: 8px;
+  }
+
+  .elixir .elix-card-bottom > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .elixir .elix-card-bottom .elix-add {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+    white-space: normal;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+
+  .elixir .elix-quick {
+    display: none;
   }
 
   .elixir .elix-product-seal {
