@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { ArrowDownLeft, ArrowUpLeft, Heart, Menu, Search, ShoppingBag, Sparkles, Star } from "lucide-react";
 import "./editorialstory.css";
+import "./EditorialStory.css";
 
 const editorialItems = [
-  { name: "سيروم الإشراق", type: "سيروم · 30 مل", price: "14.750", image: "elixir-serum.jpg" },
-  { name: "غسول الصفاء", type: "تنظيف · 150 مل", price: "8.500", image: "elixir-cleanser.jpg" },
-  { name: "كريم الندى", type: "ترطيب · 50 مل", price: "12.000", image: "elixir-moisturizer.jpg" },
+  { name: "سيروم الإشراق", type: "سيروم · 30 مل", price: "14.750", image: "elixir-editorial-serum.png" },
+  { name: "غسول الصفاء اللطيف", type: "تنظيف · 150 مل", price: "8.500", image: "elixir-editorial-cleanser.png" },
+  { name: "كريم الندى المرطب", type: "ترطيب · 50 مل", price: "12.000", image: "elixir-editorial-cream.png" },
 ];
 
 export function EditorialStory() {
