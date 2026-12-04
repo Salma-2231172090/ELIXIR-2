@@ -1,0 +1,247 @@
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Playfair+Display:wght@400;500;600&display=swap');
+
+.elixir {
+  --ivory: #EFE9DF;
+  --sand: #E2D5C3;
+  --chocolate: #3D281E;
+  --blue: #92A8C2;
+  --blue-deep: #738CA9;
+  --muted: #88776b;
+  --line: rgba(61, 40, 30, .14);
+  background: var(--ivory);
+  color: var(--chocolate);
+  font-family: 'IBM Plex Sans Arabic', sans-serif;
+  direction: rtl;
+  overflow: hidden;
+}
+.elixir * { box-sizing: border-box; }
+.elixir button, .elixir input, .elixir select { font: inherit; }
+.elixir button { cursor: pointer; }
+.elixir a { color: inherit; text-decoration: none; }
+.elixir .elix-display { font-family: 'Playfair Display', 'IBM Plex Sans Arabic', serif; }
+.elixir .elix-container { width: min(1220px, calc(100% - 72px)); margin-inline: auto; }
+.elixir .elix-kicker { display: inline-flex; align-items: center; gap: 10px; font-size: 11px; letter-spacing: .16em; color: var(--blue-deep); font-weight: 600; }
+.elixir .elix-kicker:before { content: ''; width: 28px; height: 1px; background: currentColor; }
+.elixir .elix-button { display: inline-flex; align-items: center; justify-content: center; gap: 11px; border: 0; padding: 14px 21px; color: var(--chocolate); background: var(--blue); transition: transform .25s ease, background .25s ease; font-weight: 600; }
+.elixir .elix-button:hover { background: #a8b9ce; transform: translateY(-2px); }
+.elixir .elix-button svg { width: 17px; height: 17px; }
+.elixir .elix-icon-btn { display: inline-flex; align-items: center; justify-content: center; border: 0; color: var(--chocolate); background: transparent; position: relative; transition: transform .2s ease, color .2s ease; padding: 8px; }
+.elixir .elix-icon-btn:hover { transform: translateY(-2px); color: var(--blue-deep); }
+.elixir .elix-icon-btn svg { width: 20px; height: 20px; stroke-width: 1.5; }
+.elixir .elix-counter { position: absolute; top: 0; left: 0; min-width: 17px; height: 17px; border-radius: 20px; background: var(--blue); font-size: 10px; display: grid; place-items: center; padding: 0 4px; }
+.elixir .elix-head { position: sticky; top: 0; z-index: 20; background: rgba(239,233,223,.94); backdrop-filter: blur(14px); border-bottom: 1px solid var(--line); }
+.elixir .elix-nav { height: 79px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 24px; }
+.elixir .elix-brand { display: flex; align-items: center; gap: 10px; justify-self: start; }
+.elixir .elix-brand-mark { width: 34px; height: 34px; border: 1px solid var(--blue-deep); border-radius: 50%; display: grid; place-items: center; color: var(--blue-deep); font-family: 'Playfair Display', serif; font-size: 19px; }
+.elixir .elix-brand-name { line-height: 1.05; font-weight: 600; font-size: 19px; }
+.elixir .elix-brand-name small { display: block; direction: ltr; text-align: right; font-size: 8px; letter-spacing: .25em; font-family: 'Playfair Display', serif; font-weight: 500; margin-top: 4px; }
+.elixir .elix-links { display: flex; gap: 28px; align-items: center; font-size: 13px; color: #665248; }
+.elixir .elix-links a { transition: color .2s ease; }
+.elixir .elix-links a:hover { color: var(--blue-deep); }
+.elixir .elix-nav-tools { display: flex; align-items: center; gap: 8px; justify-self: end; }
+.elixir .elix-search { width: 178px; height: 38px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 8px; }
+.elixir .elix-search svg { width: 16px; color: var(--muted); }
+.elixir .elix-search input { width: 100%; min-width: 0; background: transparent; border: 0; outline: 0; color: var(--chocolate); font-size: 12px; }
+.elixir .elix-search input::placeholder { color: #9c8d81; }
+.elixir .elix-menu-toggle { display: none; }
+.elixir .elix-hero { min-height: 600px; display: grid; grid-template-columns: .94fr 1.06fr; align-items: center; gap: 46px; padding-block: 48px 72px; }
+.elixir .elix-hero-copy { padding-right: clamp(0px, 5vw, 64px); animation: elixir-rise .8s both; }
+.elixir .elix-hero-copy h1 { font-size: clamp(48px, 6.3vw, 82px); line-height: 1.16; letter-spacing: -.055em; font-weight: 400; margin: 22px 0 17px; }
+.elixir .elix-hero-copy h1 span { color: var(--blue-deep); }
+.elixir .elix-hero-copy p { max-width: 410px; color: #77665b; line-height: 2; font-size: 15px; margin: 0 0 27px; }
+.elixir .elix-hero-foot { display: flex; align-items: center; gap: 19px; margin-top: 30px; color: #8c7b6d; font-size: 11px; }
+.elixir .elix-hero-foot i { width: 32px; height: 1px; background: var(--line); }
+.elixir .elix-hero-art { position: relative; min-height: 500px; background: #e5dacc; overflow: hidden; animation: elixir-rise .9s .12s both; }
+.elixir .elix-hero-art img { width: 100%; height: 100%; min-height: 500px; object-fit: cover; display: block; transition: transform 1.2s cubic-bezier(.2,.7,.2,1); }
+.elixir .elix-hero-art:hover img { transform: scale(1.035); }
+.elixir .elix-art-stamp { position: absolute; bottom: 25px; right: 25px; width: 105px; height: 105px; border: 1px solid rgba(239,233,223,.78); border-radius: 50%; color: #f4ede4; display: grid; place-items: center; text-align: center; font-size: 11px; line-height: 1.55; backdrop-filter: blur(3px); }
+.elixir .elix-art-stamp b { font-family: 'Playfair Display', serif; font-size: 25px; font-weight: 400; display: block; }
+.elixir .elix-hero-index { position: absolute; left: 24px; top: 25px; color: rgba(61,40,30,.65); font-family: 'Playfair Display', serif; font-size: 12px; letter-spacing: .2em; writing-mode: vertical-rl; }
+.elixir .elix-story { display: grid; grid-template-columns: 1fr 1.3fr; gap: 70px; align-items: start; padding: 106px 0 118px; border-top: 1px solid var(--line); }
+.elixir .elix-story h2, .elixir .elix-section-heading h2 { font-size: clamp(34px, 4vw, 54px); line-height: 1.25; font-weight: 400; letter-spacing: -.035em; margin: 15px 0; }
+.elixir .elix-story-copy { padding-top: 22px; }
+.elixir .elix-story-copy p { font-size: 16px; line-height: 2.1; max-width: 650px; color: #77665b; margin: 0 0 22px; }
+.elixir .elix-story-sign { display: flex; align-items: center; gap: 13px; color: var(--blue-deep); font-size: 12px; }
+.elixir .elix-story-sign span { height: 1px; width: 50px; background: var(--blue); }
+.elixir .elix-ritual { padding: 78px 0 88px; background: var(--sand); }
+.elixir .elix-ritual-head { text-align: center; margin-bottom: 35px; }
+.elixir .elix-ritual-head .elix-kicker:before { display: none; }
+.elixir .elix-ritual-head h2 { font-weight: 400; font-size: clamp(32px, 4vw, 48px); margin: 12px 0 8px; }
+.elixir .elix-ritual-head p { color: #78685c; margin: 0; font-size: 13px; }
+.elixir .elix-quiz { background: rgba(239,233,223,.72); max-width: 920px; margin: auto; padding: 32px 40px; display: grid; grid-template-columns: 1fr 1fr auto; gap: 25px; align-items: end; border: 1px solid rgba(61,40,30,.09); }
+.elixir .elix-field label { display: block; color: #89786b; font-size: 11px; margin-bottom: 11px; }
+.elixir .elix-options { display: flex; flex-wrap: wrap; gap: 7px; }
+.elixir .elix-option { border: 1px solid rgba(61,40,30,.2); color: #69584d; background: transparent; padding: 9px 13px; font-size: 12px; transition: .2s ease; }
+.elixir .elix-option:hover, .elixir .elix-option.active { background: var(--chocolate); border-color: var(--chocolate); color: var(--ivory); }
+.elixir .elix-quiz button.elix-button { white-space: nowrap; padding-inline: 17px; font-size: 12px; }
+.elixir .elix-recommendation { max-width: 920px; margin: 13px auto 0; min-height: 20px; font-size: 12px; color: #6d594c; text-align: center; }
+.elixir .elix-products-section { padding: 104px 0 116px; }
+.elixir .elix-section-heading { display: flex; justify-content: space-between; align-items: end; margin-bottom: 28px; }
+.elixir .elix-section-heading h2 { margin-bottom: 0; }
+.elixir .elix-section-heading p { color: #8a786b; font-size: 13px; margin: 12px 0 0; }
+.elixir .elix-product-controls { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); padding: 14px 0; margin-bottom: 25px; }
+.elixir .elix-categories { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+.elixir .elix-cat { border: 0; padding: 9px 14px; color: #806e62; background: transparent; font-size: 12px; }
+.elixir .elix-cat.active { color: var(--chocolate); background: var(--sand); }
+.elixir .elix-result-count { color: #97877b; font-size: 11px; }
+.elixir .elix-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 38px 22px; }
+.elixir .elix-card { min-width: 0; animation: elixir-rise .5s both; }
+.elixir .elix-card-image { position: relative; aspect-ratio: .98; background: var(--sand); overflow: hidden; }
+.elixir .elix-card-image img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .7s cubic-bezier(.2,.7,.2,1); }
+.elixir .elix-card:hover .elix-card-image img { transform: scale(1.045); }
+.elixir .elix-card-fav { position: absolute; top: 14px; left: 14px; width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(239,233,223,.88); display: grid; place-items: center; color: var(--chocolate); }
+.elixir .elix-card-fav svg { width: 18px; stroke-width: 1.5; }
+.elixir .elix-card-fav.is-fav { color: #9b5b55; animation: elixir-heart .35s ease; }
+.elixir .elix-card-fav.is-fav svg { fill: currentColor; }
+.elixir .elix-quick { position: absolute; bottom: 12px; right: 12px; left: 12px; background: rgba(239,233,223,.94); padding: 12px; text-align: center; border: 0; color: var(--chocolate); font-size: 12px; transform: translateY(70px); opacity: 0; transition: transform .25s ease, opacity .25s ease; }
+.elixir .elix-card:hover .elix-quick, .elixir .elix-quick:focus-visible { transform: translateY(0); opacity: 1; }
+.elixir .elix-card-meta { display: flex; justify-content: space-between; gap: 10px; align-items: center; margin-top: 14px; font-size: 10px; color: var(--blue-deep); }
+.elixir .elix-card-title { font-size: 18px; font-weight: 500; margin: 7px 0 5px; }
+.elixir .elix-card-desc { color: #89796d; font-size: 12px; margin: 0 0 13px; }
+.elixir .elix-card-bottom { display: flex; align-items: center; justify-content: space-between; border-top: 1px solid var(--line); padding-top: 12px; }
+.elixir .elix-price { font-size: 14px; font-weight: 600; }
+.elixir .elix-price small { font-size: 10px; font-weight: 400; color: #88796e; margin-right: 4px; }
+.elixir .elix-add { display: inline-flex; align-items: center; gap: 7px; border: 0; padding: 8px 0 8px 3px; color: var(--blue-deep); background: transparent; font-size: 12px; font-weight: 600; }
+.elixir .elix-add svg { width: 16px; height: 16px; }
+.elixir .elix-add:hover { color: var(--chocolate); }
+.elixir .elix-empty { grid-column: 1 / -1; padding: 70px 20px; text-align: center; background: rgba(226,213,195,.48); color: #76675a; }
+.elixir .elix-empty svg { width: 27px; height: 27px; color: var(--blue-deep); margin-bottom: 10px; }
+.elixir .elix-empty h3 { font-size: 18px; font-weight: 500; margin: 0 0 8px; }
+.elixir .elix-empty p { margin: 0; font-size: 13px; }
+.elixir .elix-promise { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; align-items: center; gap: 28px; padding: 37px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+.elixir .elix-promise-item { display: flex; align-items: center; gap: 14px; }
+.elixir .elix-promise-item svg { width: 22px; height: 22px; color: var(--blue-deep); stroke-width: 1.4; }
+.elixir .elix-promise-item b { display: block; font-size: 13px; font-weight: 500; }
+.elixir .elix-promise-item small { display: block; color: #8e7d70; font-size: 10px; margin-top: 4px; }
+.elixir .elix-promise-sep { width: 1px; height: 30px; background: var(--line); }
+.elixir .elix-footer { background: var(--chocolate); color: var(--ivory); padding: 69px 0 24px; }
+.elixir .elix-footer-main { display: grid; grid-template-columns: 1.1fr .7fr 1.25fr; gap: 70px; padding-bottom: 54px; }
+.elixir .elix-footer .elix-brand-mark { border-color: #a5b7c9; color: #a5b7c9; }
+.elixir .elix-footer .elix-brand-name small { color: #baa99a; }
+.elixir .elix-footer-intro p { max-width: 270px; font-size: 12px; line-height: 1.9; color: #c1b3a7; margin: 17px 0 0; }
+.elixir .elix-footer h3 { font-size: 12px; font-weight: 500; margin: 0 0 17px; color: #b8c5d1; }
+.elixir .elix-footer-links { display: grid; gap: 11px; color: #c8b9ad; font-size: 12px; }
+.elixir .elix-footer-links a:hover { color: var(--blue); }
+.elixir .elix-newsletter p { color: #c1b3a7; font-size: 12px; margin: 0 0 14px; }
+.elixir .elix-newsletter-form { display: flex; border-bottom: 1px solid rgba(239,233,223,.45); padding-bottom: 8px; }
+.elixir .elix-newsletter-form input { flex: 1; min-width: 0; border: 0; outline: 0; color: var(--ivory); background: transparent; font-size: 12px; }
+.elixir .elix-newsletter-form input::placeholder { color: #a89485; }
+.elixir .elix-newsletter-form button { border: 0; background: transparent; color: var(--blue); display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.elixir .elix-newsletter-form button svg { width: 16px; }
+.elixir .elix-prototype-note { color: #ab9a8b !important; font-size: 10px !important; margin-top: 11px !important; }
+.elixir .elix-footer-bottom { border-top: 1px solid rgba(239,233,223,.2); padding-top: 18px; display: flex; justify-content: space-between; color: #ac9b8d; font-size: 10px; }
+.elixir .elix-overlay { position: fixed; inset: 0; z-index: 60; background: rgba(33,22,17,.42); backdrop-filter: blur(3px); animation: elixir-fade .2s ease; }
+.elixir .elix-drawer { position: fixed; z-index: 61; top: 0; bottom: 0; left: 0; width: min(460px, 100%); background: var(--ivory); display: flex; flex-direction: column; box-shadow: 12px 0 50px rgba(36,23,16,.14); animation: elixir-drawer .3s ease; }
+.elixir .elix-drawer-head { display: flex; align-items: center; justify-content: space-between; padding: 24px 27px; border-bottom: 1px solid var(--line); }
+.elixir .elix-drawer-head h2 { margin: 0; font-weight: 500; font-size: 20px; }
+.elixir .elix-drawer-head span { color: var(--muted); font-size: 11px; margin-right: 6px; }
+.elixir .elix-drawer-body { flex: 1; overflow: auto; padding: 20px 26px; }
+.elixir .elix-drawer-empty { height: 100%; min-height: 250px; display: grid; place-content: center; text-align: center; color: #847468; }
+.elixir .elix-drawer-empty svg { width: 30px; height: 30px; margin: 0 auto 13px; color: var(--blue-deep); }
+.elixir .elix-drawer-empty p { font-size: 13px; }
+.elixir .elix-line-item { display: grid; grid-template-columns: 86px 1fr auto; gap: 15px; padding: 15px 0; border-bottom: 1px solid var(--line); }
+.elixir .elix-line-item img { width: 86px; aspect-ratio: 1; object-fit: cover; background: var(--sand); }
+.elixir .elix-line-detail h3 { margin: 4px 0 6px; font-size: 14px; font-weight: 500; }
+.elixir .elix-line-detail p { color: #8a796c; font-size: 10px; margin: 0 0 12px; }
+.elixir .elix-qty { display: inline-flex; border: 1px solid var(--line); align-items: center; }
+.elixir .elix-qty button { border: 0; background: transparent; color: var(--chocolate); width: 27px; height: 26px; display: grid; place-items: center; }
+.elixir .elix-qty button svg { width: 12px; }
+.elixir .elix-qty span { min-width: 23px; text-align: center; font-size: 11px; }
+.elixir .elix-line-price { text-align: left; font-size: 12px; padding-top: 5px; }
+.elixir .elix-remove { display: block; border: 0; background: transparent; color: #9b8172; padding: 7px 0; margin-right: auto; }
+.elixir .elix-remove svg { width: 15px; }
+.elixir .elix-drawer-foot { padding: 22px 26px 27px; border-top: 1px solid var(--line); }
+.elixir .elix-shipping-copy { display: flex; justify-content: space-between; font-size: 10px; color: #7e6e61; margin-bottom: 9px; }
+.elixir .elix-shipping-track { height: 4px; background: var(--sand); margin-bottom: 18px; overflow: hidden; }
+.elixir .elix-shipping-track span { display: block; height: 100%; background: var(--blue-deep); transition: width .35s ease; }
+.elixir .elix-total-row { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 16px; }
+.elixir .elix-cart-note { text-align: center; font-size: 10px; color: #968578; margin: 12px 0 0; }
+.elixir .elix-modal-wrap { position: fixed; z-index: 62; inset: 0; display: grid; place-items: center; padding: 20px; }
+.elixir .elix-modal { position: relative; width: min(780px, 100%); max-height: min(86vh, 800px); overflow: auto; background: var(--ivory); display: grid; grid-template-columns: .9fr 1.1fr; animation: elixir-rise .25s ease; }
+.elixir .elix-modal-image { background: var(--sand); min-height: 420px; }
+.elixir .elix-modal-image img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.elixir .elix-modal-content { padding: 44px 34px; }
+.elixir .elix-modal-close { position: absolute; top: 12px; left: 12px; background: var(--ivory); z-index: 1; }
+.elixir .elix-modal-content h2 { font-size: 28px; font-weight: 500; margin: 10px 0; }
+.elixir .elix-modal-content p { color: #827165; font-size: 13px; line-height: 1.9; }
+.elixir .elix-detail-block { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 18px; }
+.elixir .elix-detail-block b { display: block; font-size: 12px; margin-bottom: 6px; }
+.elixir .elix-detail-block p { margin: 0; font-size: 11px; }
+.elixir .elix-modal-bottom { display: flex; align-items: center; justify-content: space-between; margin-top: 24px; }
+.elixir .elix-toast { position: fixed; z-index: 70; bottom: 25px; right: 50%; transform: translateX(50%); color: var(--ivory); background: var(--chocolate); padding: 13px 20px; display: flex; align-items: center; gap: 10px; font-size: 12px; box-shadow: 0 12px 30px rgba(61,40,30,.2); animation: elixir-toast .25s ease; }
+.elixir .elix-toast svg { width: 16px; color: var(--blue); }
+.elixir .elix-mobile-nav { display: none; }
+@keyframes elixir-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes elixir-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes elixir-drawer { from { transform: translateX(-22px); opacity: .7; } to { transform: translateX(0); opacity: 1; } }
+@keyframes elixir-heart { 50% { transform: scale(1.2); } }
+@keyframes elixir-toast { from { opacity: 0; transform: translate(50%, 10px); } to { opacity: 1; transform: translate(50%, 0); } }
+@media (max-width: 900px) {
+  .elixir .elix-container { width: min(100% - 44px, 720px); }
+  .elixir .elix-nav { grid-template-columns: auto 1fr auto; gap: 16px; }
+  .elixir .elix-links { gap: 16px; font-size: 12px; }
+  .elixir .elix-search { width: 145px; }
+  .elixir .elix-hero { gap: 25px; min-height: 530px; }
+  .elixir .elix-hero-art, .elixir .elix-hero-art img { min-height: 420px; }
+  .elixir .elix-quiz { grid-template-columns: 1fr 1fr; }
+  .elixir .elix-quiz button { grid-column: 1 / -1; justify-self: center; }
+  .elixir .elix-footer-main { gap: 38px; }
+}
+@media (max-width: 650px) {
+  .elixir .elix-container { width: calc(100% - 36px); }
+  .elixir .elix-nav { height: 68px; grid-template-columns: 1fr auto; }
+  .elixir .elix-brand { justify-self: start; }
+  .elixir .elix-links { display: none; }
+  .elixir .elix-nav-tools { gap: 3px; }
+  .elixir .elix-nav-tools .elix-search { display: none; }
+  .elixir .elix-menu-toggle { display: inline-flex; }
+  .elixir .elix-mobile-nav { display: grid; gap: 0; padding: 4px 18px 14px; border-top: 1px solid var(--line); animation: elixir-rise .2s ease; }
+  .elixir .elix-mobile-nav a { padding: 12px 3px; font-size: 13px; border-bottom: 1px solid var(--line); }
+  .elixir .elix-hero { display: flex; flex-direction: column; align-items: stretch; gap: 28px; padding: 34px 0 58px; }
+  .elixir .elix-hero-copy { padding: 0; order: 1; }
+  .elixir .elix-hero-copy h1 { font-size: 53px; margin: 15px 0 10px; }
+  .elixir .elix-hero-copy p { font-size: 13px; margin-bottom: 19px; }
+  .elixir .elix-hero-art { min-height: 330px; order: 0; }
+  .elixir .elix-hero-art img { min-height: 330px; }
+  .elixir .elix-art-stamp { width: 82px; height: 82px; font-size: 9px; bottom: 14px; right: 14px; }
+  .elixir .elix-art-stamp b { font-size: 20px; }
+  .elixir .elix-story { grid-template-columns: 1fr; gap: 4px; padding: 66px 0 74px; }
+  .elixir .elix-story h2 { font-size: 39px; }
+  .elixir .elix-story-copy { padding-top: 0; }
+  .elixir .elix-story-copy p { font-size: 14px; }
+  .elixir .elix-ritual { padding: 58px 0 62px; }
+  .elixir .elix-quiz { grid-template-columns: 1fr; padding: 23px 18px; gap: 19px; }
+  .elixir .elix-quiz button { grid-column: auto; justify-self: stretch; }
+  .elixir .elix-options { gap: 6px; }
+  .elixir .elix-option { padding: 8px 10px; font-size: 11px; }
+  .elixir .elix-products-section { padding: 70px 0 76px; }
+  .elixir .elix-section-heading { display: block; }
+  .elixir .elix-section-heading h2 { font-size: 39px; }
+  .elixir .elix-product-controls { align-items: flex-start; gap: 8px; flex-direction: column; }
+  .elixir .elix-categories { gap: 2px; }
+  .elixir .elix-cat { padding: 8px 10px; font-size: 11px; }
+  .elixir .elix-grid { grid-template-columns: repeat(2, minmax(0,1fr)); gap: 28px 12px; }
+  .elixir .elix-card-title { font-size: 14px; }
+  .elixir .elix-card-desc { font-size: 10px; min-height: 29px; }
+  .elixir .elix-card-meta { font-size: 9px; }
+  .elixir .elix-card-fav { width: 32px; height: 32px; top: 8px; left: 8px; }
+  .elixir .elix-card-fav svg { width: 16px; }
+  .elixir .elix-quick { opacity: 1; transform: none; padding: 8px; font-size: 10px; }
+  .elixir .elix-add { font-size: 10px; gap: 4px; }
+  .elixir .elix-add svg { width: 14px; }
+  .elixir .elix-price { font-size: 12px; }
+  .elixir .elix-promise { grid-template-columns: 1fr; gap: 17px; padding: 27px 0; }
+  .elixir .elix-promise-sep { display: none; }
+  .elixir .elix-footer { padding: 48px 0 20px; }
+  .elixir .elix-footer-main { grid-template-columns: 1fr 1fr; gap: 32px 20px; padding-bottom: 35px; }
+  .elixir .elix-footer-intro { grid-column: 1 / -1; }
+  .elixir .elix-newsletter { grid-column: 1 / -1; }
+  .elixir .elix-footer-bottom { gap: 12px; flex-direction: column; }
+  .elixir .elix-modal { grid-template-columns: 1fr; max-height: 90vh; }
+  .elixir .elix-modal-image { min-height: 245px; max-height: 270px; }
+  .elixir .elix-modal-content { padding: 24px 22px; }
+  .elixir .elix-modal-content h2 { font-size: 23px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .elixir *, .elixir *:before, .elixir *:after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
