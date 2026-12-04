@@ -85,9 +85,12 @@ export function Elixir() {
       <header className="elix-head">
         <nav className="elix-container elix-nav" aria-label="التنقل الرئيسي">
           <a href="#home" className="elix-brand" onClick={(e) => { e.preventDefault(); scrollTo("home"); }}>
-            <span className="elix-brand-lockup" aria-label="ELIXIR إكسير">
-              <span className="elix-wordmark" dir="ltr"><span>ELI</span><svg className="elix-brand-mark" viewBox="0 0 52 44" aria-hidden="true"><path d="M25 38C18 28 13 17 8 5c10 3 18 10 19 21C28 17 35 9 45 5c-3 12-8 22-17 33M11 16c7 1 12 5 15 11m15-11c-6 1-11 5-14 11M26 38C20 34 14 32 7 33m20 5c6-5 12-7 19-8" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round"/><circle cx="42" cy="5" r="3.2" fill="#92A8C2"/></svg><span>IR</span></span>
-              <span className="elix-brand-name">إكسير</span>
+            <span className="elix-brand-lockup" aria-label="شعار إكسير ELIXIR">
+              <span className="elix-logo-round">
+                <span className="elix-wordmark" dir="ltr"><span>ELI</span><svg className="elix-brand-mark" viewBox="0 0 52 44" aria-hidden="true"><path d="M25 38C18 28 13 17 8 5c10 3 18 10 19 21C28 17 35 9 45 5c-3 12-8 22-17 33M11 16c7 1 12 5 15 11m15-11c-6 1-11 5-14 11M26 38C20 34 14 32 7 33m20 5c6-5 12-7 19-8" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round"/><circle cx="42" cy="5" r="3.2" fill="currentColor"/></svg><span>IR</span></span>
+                <span className="elix-brand-name">إكسير</span>
+                <span className="elix-brand-slogan">نقاء يتجدّد</span>
+              </span>
             </span>
           </a>
           <div className="elix-links">
@@ -125,7 +128,7 @@ export function Elixir() {
           <div className="elix-hero-art">
             <img src="/__mockup/images/elixir-hero.jpg" alt="عبوة إكسير للعناية بالبشرة على حجر طبيعي" />
             <span className="elix-hero-index">EST. 2024 — KUWAIT</span>
-            <div className="elix-art-stamp"><div><b>نقاء</b>في كل قطرة</div></div>
+            <div className="elix-art-stamp"><div><b>نقاء</b>يتجدّد</div></div>
           </div>
         </section>
 
@@ -153,6 +156,9 @@ export function Elixir() {
             {filteredProducts.length ? filteredProducts.map((product, index) => <article className="elix-card" key={product.id} style={{ animationDelay: `${index * 70}ms` }}>
               <div className="elix-card-image">
                 <img src={`/__mockup/images/${product.image}`} alt={product.name} loading="lazy" />
+                <div className="elix-product-seal" aria-label="إكسير، نقاء يتجدّد">
+                  <Leaf className="elix-seal-mark" aria-hidden="true" size={14} /><b>إكسير</b><small>ELIXIR · نقاء يتجدّد</small>
+                </div>
                 <button className={`elix-card-fav ${wishlist.includes(product.id) ? "is-fav" : ""}`} aria-label={wishlist.includes(product.id) ? "إزالة من المفضلة" : "إضافة للمفضلة"} onClick={() => toggleFavorite(product.id)}><Heart /></button>
                 <button className="elix-quick" onClick={() => setQuick(product)}>معاينة سريعة</button>
               </div>
@@ -172,7 +178,7 @@ export function Elixir() {
       <footer className="elix-footer">
         <div className="elix-container">
           <div className="elix-footer-main">
-            <div className="elix-footer-intro"><a className="elix-brand" href="#home" onClick={(e) => { e.preventDefault(); scrollTo("home"); }}><span className="elix-brand-lockup" aria-label="ELIXIR إكسير"><span className="elix-wordmark" dir="ltr"><span>ELI</span><svg className="elix-brand-mark" viewBox="0 0 52 44" aria-hidden="true"><path d="M25 38C18 28 13 17 8 5c10 3 18 10 19 21C28 17 35 9 45 5c-3 12-8 22-17 33M11 16c7 1 12 5 15 11m15-11c-6 1-11 5-14 11M26 38C20 34 14 32 7 33m20 5c6-5 12-7 19-8" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round"/><circle cx="42" cy="5" r="3.2" fill="#92A8C2"/></svg><span>IR</span></span><span className="elix-brand-name">إكسير</span></span></a><p>إكسير.. سرّ العناية، وجمال يبدأ بالاهتمام.</p></div>
+             <div className="elix-footer-intro"><a className="elix-brand" href="#home" onClick={(e) => { e.preventDefault(); scrollTo("home"); }}><span className="elix-brand-lockup" aria-label="شعار إكسير ELIXIR"><span className="elix-logo-round"><span className="elix-wordmark" dir="ltr"><span>ELI</span><svg className="elix-brand-mark" viewBox="0 0 52 44" aria-hidden="true"><path d="M25 38C18 28 13 17 8 5c10 3 18 10 19 21C28 17 35 9 45 5c-3 12-8 22-17 33M11 16c7 1 12 5 15 11m15-11c-6 1-11 5-14 11M26 38C20 34 14 32 7 33m20 5c6-5 12-7 19-8" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round"/><circle cx="42" cy="5" r="3.2" fill="currentColor"/></svg><span>IR</span></span><span className="elix-brand-name">إكسير</span><span className="elix-brand-slogan">نقاء يتجدّد</span></span></span></a><p>إكسير.. سرّ العناية، وجمال يبدأ بالاهتمام.</p></div>
             <div><h3>اكتشفي إكسير</h3><div className="elix-footer-links"><a href="#products" onClick={(e) => { e.preventDefault(); scrollTo("products"); }}>منتجاتنا</a><a href="#quiz" onClick={(e) => { e.preventDefault(); scrollTo("quiz"); }}>اختبري بشرتكِ</a><a href="#story" onClick={(e) => { e.preventDefault(); scrollTo("story"); }}>قصتنا</a></div></div>
             <div className="elix-newsletter"><h3>رسائل على مهل</h3><p>تأمّلات صغيرة ونصائح عناية، تصلكِ من حين لآخر.</p><form className="elix-newsletter-form" onSubmit={submitNewsletter}><input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="بريدكِ الإلكتروني" aria-label="بريدك الإلكتروني" /><button type="submit">أخبريني <ArrowLeft /></button></form><p className="elix-prototype-note">{newsletterMessage || "نموذج تجريبي — لا يتم حفظ البريد أو إرسال اشتراك فعلي."}</p></div>
           </div>
