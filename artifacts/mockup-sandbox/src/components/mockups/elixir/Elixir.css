@@ -504,3 +504,34 @@
     width: 166px;
   }
 }
+
+/* Uploaded product references: preserve the full portrait image and its printed label. */
+.elixir .elix-card-product-5 .elix-card-image,
+.elixir .elix-card-product-6 .elix-card-image {
+  aspect-ratio: 638 / 768;
+  background: #e2d5c3;
+}
+
+.elixir .elix-card-product-5 .elix-card-image img,
+.elixir .elix-card-product-6 .elix-card-image img {
+  object-fit: contain;
+  object-position: center;
+}
+
+.elixir .elix-modal-product-5,
+.elixir .elix-modal-product-6 {
+  background: #e2d5c3;
+}
+
+.elixir .elix-modal-product-5 img,
+.elixir .elix-modal-product-6 img {
+  object-fit: contain;
+  object-position: center;
+}
+
+@media (min-width: 900px) {
+  .elixir .elix-card-product-5 .elix-card-image,
+  .elixir .elix-card-product-6 .elix-card-image {
+    max-height: 460px;
+  }
+}
