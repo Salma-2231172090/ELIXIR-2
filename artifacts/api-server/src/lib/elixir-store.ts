@@ -1,4 +1,5 @@
 import catalog from "../data/elixir-catalog.json";
+import { approvedProducts } from "../data/elixir-approved-products";
 import { shopifyStorefrontRequest } from "./shopifyStorefrontClient";
 
 type Metadata = {
@@ -18,7 +19,8 @@ function mapProduct(node: Node, item: Metadata) {
 }
 export async function getStoreProducts() {
   if (productCache && productCache.expires > Date.now()) return productCache.products;
-  if (!metadata.length) return [];
+  // Deliberate pre-publication browsing state, not a fallback on Shopify errors.
+  if (!metadata.length) return approvedProducts;
   const result = await shopifyStorefrontRequest<{ nodes: Array<Node | null> }>(`query($ids:[ID!]!) {
     nodes(ids:$ids) { ... on Product { id title description variants(first:10) { nodes { id availableForSale price { amount currencyCode } } } } }
   }`, { ids: metadata.map(item => item.productId) });
