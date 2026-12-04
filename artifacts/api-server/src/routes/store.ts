@@ -5,6 +5,7 @@ import {
   SubscribeStoreNewsletterBody, SubscribeStoreNewsletterResponse,
 } from "@workspace/api-zod";
 import { getStoreProducts, synchronizeCart } from "../lib/elixir-store";
+import { CommerceConfigurationError } from "../lib/elixir-currency";
 
 const router: IRouter = Router();
 const windows = new Map<string, { count: number; until: number }>();
@@ -22,9 +23,9 @@ router.get("/store/products", async (req, res): Promise<void> => {
   try {
     const products = await getStoreProducts();
     res.json(ListStoreProductsResponse.parse(products));
-  } catch {
+  } catch (error) {
     req.log.warn("Shopify catalog request failed");
-    res.status(503).json({ error: "تعذر تحميل المنتجات من Shopify. يرجى المحاولة مجدداً." });
+    res.status(503).json({ error: error instanceof CommerceConfigurationError ? error.message : "تعذر تحميل المنتجات من Shopify. يرجى المحاولة مجدداً." });
   }
 });
 router.post("/store/cart", async (req, res): Promise<void> => {
@@ -33,9 +34,9 @@ router.post("/store/cart", async (req, res): Promise<void> => {
   try {
     const cart = await synchronizeCart(parsed.data);
     res.json(SaveStoreCartResponse.parse(cart));
-  } catch {
+  } catch (error) {
     req.log.warn("Shopify cart synchronization failed");
-    res.status(422).json({ error: "تعذر تحديث السلة. قد تكون الكمية المطلوبة غير متاحة؛ راجعي المنتجات وحاولي مجدداً." });
+    res.status(422).json({ error: error instanceof CommerceConfigurationError ? error.message : "تعذر تحديث السلة. قد تكون الكمية المطلوبة غير متاحة؛ راجعي المنتجات وحاولي مجدداً." });
   }
 });
 router.post("/store/newsletter", async (req, res): Promise<void> => {

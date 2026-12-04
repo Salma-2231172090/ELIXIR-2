@@ -1,6 +1,7 @@
 import catalog from "../data/elixir-catalog.json";
 import { approvedProducts } from "../data/elixir-approved-products";
 import { shopifyStorefrontRequest } from "./shopifyStorefrontClient";
+import { STORE_CURRENCY, requireStoreCurrency, CommerceConfigurationError } from "./elixir-currency";
 
 type Metadata = {
   id: number; productId: string; variantId: string; name: string; type: string; category: string;
@@ -14,8 +15,9 @@ let productCache: { expires: number; products: ReturnType<typeof mapProduct>[] }
 function mapProduct(node: Node, item: Metadata) {
   const variant = node.variants.nodes.find(v => v.id === item.variantId);
   if (!variant) throw new Error("Shopify product variant is unavailable");
+  requireStoreCurrency(variant.price.currencyCode);
   return { ...item, name: node.title, description: item.description || node.description, variantId: variant.id,
-    price: Number(variant.price.amount), currency: variant.price.currencyCode, available: variant.availableForSale };
+    price: Number(variant.price.amount), currency: STORE_CURRENCY, available: variant.availableForSale };
 }
 export async function getStoreProducts() {
   if (productCache && productCache.expires > Date.now()) return productCache.products;
@@ -41,9 +43,16 @@ type CartPayload = { cart: CartNode | null; userErrors: Array<{ message: string 
 function checked(payload: CartPayload): CartNode {
   if (payload.userErrors.length) throw new Error(payload.userErrors.map(e => e.message).join("، "));
   if (!payload.cart) throw new Error("تعذر الوصول إلى السلة، أعيدي المحاولة.");
+  requireStoreCurrency(payload.cart.cost.totalAmount.currencyCode);
   return payload.cart;
 }
 export async function synchronizeCart(input: { cartId?: string; lines: Array<{ variantId: string; quantity: number }> }) {
+  if (!metadata.length) {
+    throw new CommerceConfigurationError("لم يُفعّل الدفع بعد: يجب توحيد عملة متجر Shopify على KWD وربط المنتجات قبل إتمام الطلب.");
+  }
+  // A stale browser or direct API call must not bypass the KWD-only catalog.
+  const products = await getStoreProducts();
+  for (const product of products) requireStoreCurrency(product.currency);
   if (new Set(input.lines.map(l => l.variantId)).size !== input.lines.length) throw new Error("لا يمكن تكرار المنتج في السلة.");
   const allowed = new Set(metadata.map(item => item.variantId));
   if (input.lines.some(line => !allowed.has(line.variantId))) throw new Error("أحد المنتجات غير متاح في متجر إكسير.");
@@ -51,6 +60,7 @@ export async function synchronizeCart(input: { cartId?: string; lines: Array<{ v
   if (input.cartId) {
     const result = await shopifyStorefrontRequest<{ cart: CartNode | null }>(`query($id:ID!) { cart(id:$id) { ${cartFields} } }`, { id: input.cartId });
     cart = result.cart;
+    if (cart) requireStoreCurrency(cart.cost.totalAmount.currencyCode);
   }
   if (!cart) {
     const result = await shopifyStorefrontRequest<{ cartCreate: CartPayload }>(`mutation($input:CartInput!) { cartCreate(input:$input) { cart { ${cartFields} } userErrors { message } } }`,
@@ -79,12 +89,13 @@ export async function synchronizeCart(input: { cartId?: string; lines: Array<{ v
       cart = checked(result.cartLinesAdd);
     }
   }
+  requireStoreCurrency(cart.cost.totalAmount.currencyCode);
   const checkout = new URL(cart.checkoutUrl);
   // Only a development preview uses the password-gated store preview route.
   if (process.env.NODE_ENV !== "production") checkout.searchParams.set("channel", "online_store");
   return {
     id: cart.id, checkoutUrl: checkout.toString(), total: Number(cart.cost.totalAmount.amount),
-    currency: cart.cost.totalAmount.currencyCode,
+    currency: STORE_CURRENCY,
     lines: cart.lines.nodes.map(line => ({ variantId: line.merchandise.id, quantity: line.quantity })),
   };
 }
