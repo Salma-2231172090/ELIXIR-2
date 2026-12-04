@@ -180,6 +180,99 @@
   white-space: nowrap;
 }
 
+.elixir .elix-printed-label {
+  position: absolute;
+  z-index: 1;
+  top: 58%;
+  left: 50%;
+  width: min(43%, 158px);
+  min-height: 104px;
+  padding: 9px 8px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  transform: translate(-50%, -50%);
+  border: 1px solid rgba(61, 40, 30, .58);
+  outline: 3px solid rgba(239, 233, 223, .38);
+  background: rgba(239, 233, 223, .94);
+  color: var(--chocolate);
+  text-align: center;
+  box-shadow: 0 3px 12px rgba(61, 40, 30, .12);
+  pointer-events: none;
+}
+
+.elixir .elix-label-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 9px;
+  letter-spacing: .08em;
+  line-height: 1;
+}
+
+.elixir .elix-label-brand svg {
+  color: var(--blue-deep);
+  stroke-width: 1.5;
+}
+
+.elixir .elix-label-arabic {
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.elixir .elix-label-slogan {
+  color: #756154;
+  font-size: 7px;
+  line-height: 1.2;
+}
+
+.elixir .elix-printed-label i {
+  width: 56%;
+  height: 1px;
+  margin: 2px 0;
+  background: rgba(61, 40, 30, .27);
+}
+
+.elixir .elix-printed-label strong {
+  font-size: 11px;
+  line-height: 1.45;
+  font-weight: 600;
+}
+
+.elixir .elix-card-details-link {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 5px;
+  margin-top: 4px;
+  padding: 4px 0;
+  border: 0;
+  border-bottom: 1px solid rgba(61, 40, 30, .3);
+  color: var(--blue-deep);
+  background: transparent;
+  font-size: 12px;
+  transition: color .2s ease, border-color .2s ease;
+}
+
+.elixir .elix-card-details-link:hover {
+  color: var(--chocolate);
+  border-color: var(--blue-deep);
+}
+
+.elixir .elix-modal-image {
+  position: relative;
+  overflow: hidden;
+  min-height: 420px;
+}
+
+.elixir .elix-modal-image .elix-printed-label {
+  width: min(43%, 150px);
+}
+
 .elixir .elix-footer .elix-wordmark,
 .elixir .elix-footer .elix-brand-name {
   color: var(--chocolate);
@@ -223,6 +316,10 @@
     border-right-width: 2px;
     font-size: clamp(23px, 6.6vw, 31px);
     line-height: 1.65;
+  }
+
+  .elixir .elix-modal-image {
+    min-height: 280px;
   }
 
   .elixir .elix-grid {
@@ -272,5 +369,24 @@
 
   .elixir .elix-product-seal small {
     font-size: 6px;
+  }
+
+  .elixir .elix-printed-label {
+    top: 58%;
+    width: min(42%, 145px);
+    min-height: 88px;
+    padding: 7px 6px;
+  }
+
+  .elixir .elix-label-brand {
+    font-size: 8px;
+  }
+
+  .elixir .elix-label-arabic {
+    font-size: 10px;
+  }
+
+  .elixir .elix-printed-label strong {
+    font-size: 10px;
   }
 }
