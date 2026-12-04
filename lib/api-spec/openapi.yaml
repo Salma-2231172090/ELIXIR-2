@@ -11,6 +11,50 @@ tags:
   - name: health
     description: Health operations
 paths:
+  /store/products:
+    get:
+      operationId: listStoreProducts
+      responses:
+        "200":
+          description: Shopify catalog
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StoreProduct"
+  /store/cart:
+    post:
+      operationId: saveStoreCart
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StoreCartInput"
+      responses:
+        "200":
+          description: Authoritative Shopify cart
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreCart"
+  /store/newsletter:
+    post:
+      operationId: subscribeStoreNewsletter
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubscriberInput"
+      responses:
+        "200":
+          description: Subscription saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StoreMessage"
   /healthz:
     get:
       operationId: healthCheck
@@ -26,6 +70,72 @@ paths:
                 $ref: "#/components/schemas/HealthStatus"
 components:
   schemas:
+    StoreProduct:
+      type: object
+      required: [id, variantId, name, type, category, description, price, currency, image, ingredients, use, skin, concern, available]
+      properties:
+        id: { type: integer }
+        variantId: { type: string }
+        name: { type: string }
+        type: { type: string }
+        category: { type: string }
+        description: { type: string }
+        price: { type: number }
+        currency: { type: string }
+        image: { type: string }
+        ingredients: { type: string }
+        use: { type: string }
+        skin:
+          type: array
+          items: { type: string }
+        concern:
+          type: array
+          items: { type: string }
+        available: { type: boolean }
+    StoreCartLineInput:
+      type: object
+      required: [variantId, quantity]
+      properties:
+        variantId: { type: string, minLength: 1 }
+        quantity: { type: integer, minimum: 1, maximum: 20 }
+    StoreCartInput:
+      type: object
+      required: [lines]
+      properties:
+        cartId: { type: string }
+        lines:
+          type: array
+          maxItems: 30
+          items:
+            $ref: "#/components/schemas/StoreCartLineInput"
+    StoreCartLine:
+      type: object
+      required: [variantId, quantity]
+      properties:
+        variantId: { type: string }
+        quantity: { type: integer }
+    StoreCart:
+      type: object
+      required: [id, checkoutUrl, total, currency, lines]
+      properties:
+        id: { type: string }
+        checkoutUrl: { type: string }
+        total: { type: number }
+        currency: { type: string }
+        lines:
+          type: array
+          items:
+            $ref: "#/components/schemas/StoreCartLine"
+    SubscriberInput:
+      type: object
+      required: [email]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+    StoreMessage:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string }
     HealthStatus:
       type: object
       properties:

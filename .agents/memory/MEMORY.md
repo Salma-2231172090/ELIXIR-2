@@ -1,1 +1,2 @@
 - [Elixir product presentation](elixir-product-presentation.md) — product names must stay beside images on phone and desktop.
+- [Elixir commerce approvals](elixir-commerce.md) — six products, KWD prices, ten units each; verify actual Shopify currency before publishing.

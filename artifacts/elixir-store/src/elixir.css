@@ -1,0 +1,601 @@
+.elixir .elix-brand {
+  display: block;
+  justify-self: start;
+}
+
+.elixir .elix-nav {
+  height: 98px;
+}
+
+.elixir .elix-brand-lockup {
+  display: flex;
+  align-items: center;
+}
+
+.elixir .elix-logo-round {
+  width: 88px;
+  height: 88px;
+  padding: 11px 8px 9px;
+  border-radius: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  background: var(--blue);
+  border: 1px solid rgba(61, 40, 30, .22);
+  color: var(--chocolate);
+  box-shadow: inset 0 0 0 3px rgba(239, 233, 223, .24);
+}
+
+.elixir .elix-wordmark {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  direction: ltr;
+  color: var(--chocolate);
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 20px;
+  letter-spacing: 0;
+  line-height: .9;
+}
+
+.elixir .elix-brand-mark {
+  display: block;
+  width: 24px;
+  height: 28px;
+  margin-inline: -3px;
+  border: 0;
+  border-radius: 0;
+  color: var(--chocolate);
+  overflow: visible;
+}
+
+.elixir .elix-brand-name {
+  color: var(--chocolate);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.015em;
+  line-height: 1;
+}
+
+.elixir .elix-brand-slogan {
+  color: var(--chocolate);
+  font-size: 7px;
+  letter-spacing: .03em;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.elixir .elix-opening-quote-band {
+  padding-top: 27px;
+  padding-bottom: 7px;
+}
+
+.elixir .elix-opening-quote {
+  width: fit-content;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 12px 24px 18px;
+  border-right: 3px solid var(--blue);
+  color: var(--chocolate);
+  font-size: clamp(25px, 3.2vw, 42px);
+  font-weight: 600;
+  letter-spacing: -.025em;
+  line-height: 1.55;
+  text-align: center;
+}
+
+.elixir .elix-art-stamp {
+  background: var(--chocolate);
+  border-color: rgba(239, 233, 223, .82);
+  color: var(--ivory);
+  backdrop-filter: none;
+}
+
+.elixir .elix-art-stamp b {
+  font-family: 'IBM Plex Sans Arabic', sans-serif;
+  font-weight: 600;
+}
+
+.elixir .elix-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+
+.elixir .elix-card {
+  width: 100%;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+  align-items: center;
+  column-gap: clamp(18px, 3vw, 42px);
+  padding: 17px;
+  border: 1px solid var(--line);
+  background: rgba(226, 213, 195, .28);
+  transition: transform .28s ease, background .28s ease;
+}
+
+.elixir .elix-card:hover {
+  transform: translateY(-3px);
+  background: rgba(226, 213, 195, .48);
+}
+
+.elixir .elix-card-image {
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: 1.58;
+  min-height: 0;
+  align-self: stretch;
+  overflow: hidden;
+}
+
+.elixir .elix-card-content {
+  width: 100%;
+  min-width: 0;
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(8px, 2vw, 28px);
+  overflow-wrap: anywhere;
+}
+
+.elixir .elix-card-meta {
+  margin-top: 0;
+}
+
+.elixir .elix-card-title {
+  font-size: clamp(18px, 2vw, 25px);
+  margin-top: 12px;
+}
+
+.elixir .elix-card-desc {
+  font-size: 14px;
+  line-height: 1.8;
+  margin: 0;
+}
+
+.elixir .elix-card-bottom {
+  margin-top: 20px;
+}
+
+.elixir .elix-product-seal {
+  position: absolute;
+  z-index: 1;
+  right: 15px;
+  bottom: 15px;
+  width: 104px;
+  height: 104px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 1px solid rgba(239, 233, 223, .72);
+  border-radius: 50%;
+  background: var(--chocolate);
+  color: var(--ivory);
+  text-align: center;
+  box-shadow: 0 5px 18px rgba(61, 40, 30, .18);
+}
+
+.elixir .elix-product-seal .elix-seal-mark {
+  color: var(--blue);
+  stroke-width: 1.5;
+}
+
+.elixir .elix-product-seal b {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.elixir .elix-product-seal small {
+  font-size: 7px;
+  letter-spacing: .02em;
+  white-space: nowrap;
+}
+
+.elixir .elix-printed-label {
+  position: absolute;
+  z-index: 2;
+  top: auto;
+  left: auto;
+  width: 184px;
+  min-height: 68px;
+  padding: 8px 11px;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  transform: none;
+  border: 1px solid rgba(61, 40, 30, .58);
+  outline: 2px solid rgba(239, 233, 223, .46);
+  background: rgba(239, 233, 223, .96);
+  color: var(--chocolate);
+  text-align: right;
+  box-shadow: 0 3px 12px rgba(61, 40, 30, .12);
+  pointer-events: none;
+}
+
+.elixir .elix-card-image .elix-printed-label {
+  right: 12px;
+  bottom: 62px;
+}
+
+/* Keep each small package lockup in the negative space beside its product. */
+.elixir .elix-card-image .elix-label-product-3,
+.elixir .elix-card-image .elix-label-product-4,
+.elixir .elix-card-image .elix-label-product-5 {
+  right: auto;
+  left: 12px;
+  top: 12px;
+  bottom: auto;
+}
+
+.elixir .elix-card-image .elix-label-product-6 {
+  right: 12px;
+  top: 12px;
+  bottom: auto;
+}
+
+.elixir .elix-label-brand-stack {
+  flex: 0 0 60px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.elixir .elix-label-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: 8px;
+  letter-spacing: .08em;
+  line-height: 1;
+}
+
+.elixir .elix-label-brand svg {
+  color: var(--blue-deep);
+  stroke-width: 1.5;
+}
+
+.elixir .elix-label-arabic {
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.elixir .elix-label-slogan {
+  color: #756154;
+  font-size: 6px;
+  line-height: 1.2;
+}
+
+.elixir .elix-label-rule {
+  align-self: stretch;
+  flex: 0 0 1px;
+  background: rgba(61, 40, 30, .27);
+}
+
+.elixir .elix-printed-label strong {
+  flex: 1 1 auto;
+  font-size: 10px;
+  line-height: 1.45;
+  font-weight: 600;
+}
+
+.elixir .elix-card-details-link {
+  display: inline-flex;
+  width: fit-content;
+  align-items: center;
+  gap: 5px;
+  margin-top: 4px;
+  padding: 4px 0;
+  border: 0;
+  border-bottom: 1px solid rgba(61, 40, 30, .3);
+  color: var(--blue-deep);
+  background: transparent;
+  font-size: 12px;
+  transition: color .2s ease, border-color .2s ease;
+}
+
+.elixir .elix-card-details-link:hover {
+  color: var(--chocolate);
+  border-color: var(--blue-deep);
+}
+
+.elixir .elix-modal-image {
+  position: relative;
+  overflow: hidden;
+  min-height: 420px;
+}
+
+.elixir .elix-modal-image .elix-printed-label {
+  right: 14px;
+  left: auto;
+  bottom: 14px;
+  top: auto;
+  width: 184px;
+}
+
+.elixir .elix-footer .elix-wordmark,
+.elixir .elix-footer .elix-brand-name {
+  color: var(--chocolate);
+}
+
+@media (max-width: 650px) {
+  .elixir .elix-nav {
+    height: 68px;
+  }
+
+  .elixir .elix-logo-round {
+    width: 67px;
+    height: 67px;
+    padding: 8px 6px;
+  }
+
+  .elixir .elix-wordmark {
+    font-size: 16px;
+  }
+
+  .elixir .elix-brand-mark {
+    width: 19px;
+    height: 23px;
+  }
+
+  .elixir .elix-brand-name {
+    font-size: 11px;
+  }
+
+  .elixir .elix-brand-slogan {
+    font-size: 6px;
+  }
+
+  .elixir .elix-opening-quote-band {
+    padding-top: 18px;
+    padding-bottom: 2px;
+  }
+
+  .elixir .elix-opening-quote {
+    padding: 8px 14px 11px;
+    border-right-width: 2px;
+    font-size: clamp(23px, 6.6vw, 31px);
+    line-height: 1.65;
+  }
+
+  .elixir .elix-modal-image {
+    min-height: 280px;
+  }
+
+  .elixir .elix-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 15px;
+  }
+
+  .elixir .elix-card {
+    grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+    gap: 10px;
+    padding: 9px;
+  }
+
+  .elixir .elix-card-image {
+    aspect-ratio: .95;
+    min-height: 0;
+  }
+
+  .elixir .elix-card-content {
+    width: 100%;
+    min-width: 0;
+    padding: 4px 3px;
+  }
+
+  .elixir .elix-card-meta {
+    margin-top: 0;
+    font-size: 9px;
+  }
+
+  .elixir .elix-card-title {
+    font-size: clamp(15px, 4vw, 18px);
+    margin: 7px 0 4px;
+  }
+
+  .elixir .elix-card-desc {
+    font-size: 11px;
+    line-height: 1.55;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+  }
+
+  .elixir .elix-card-bottom {
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+    padding-top: 8px;
+  }
+
+  .elixir .elix-card-bottom > * {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .elixir .elix-card-bottom .elix-add {
+    flex: 1 1 100%;
+    justify-content: flex-start;
+    white-space: normal;
+    text-align: right;
+    overflow-wrap: anywhere;
+  }
+
+  .elixir .elix-quick {
+    display: none;
+  }
+
+  .elixir .elix-product-seal {
+    width: 88px;
+    height: 88px;
+    right: 10px;
+    bottom: 10px;
+  }
+
+  .elixir .elix-product-seal b {
+    font-size: 14px;
+  }
+
+  .elixir .elix-product-seal small {
+    font-size: 6px;
+  }
+
+  .elixir .elix-printed-label {
+    width: 166px;
+    min-height: 62px;
+    padding: 7px 8px;
+    gap: 8px;
+  }
+
+  .elixir .elix-card-image .elix-printed-label {
+    right: 9px;
+    bottom: 54px;
+  }
+
+  .elixir .elix-card-image .elix-label-product-3,
+  .elixir .elix-card-image .elix-label-product-4,
+  .elixir .elix-card-image .elix-label-product-5 {
+    right: auto;
+    left: 9px;
+    top: 9px;
+    bottom: auto;
+  }
+
+  .elixir .elix-card-image .elix-label-product-6 {
+    right: 9px;
+    top: 9px;
+    bottom: auto;
+  }
+
+  .elixir .elix-label-brand-stack {
+    flex-basis: 54px;
+  }
+
+  .elixir .elix-label-brand {
+    font-size: 7px;
+  }
+
+  .elixir .elix-label-arabic {
+    font-size: 9px;
+  }
+
+  .elixir .elix-printed-label strong {
+    font-size: 9px;
+  }
+
+  .elixir .elix-modal-image .elix-printed-label {
+    right: 9px;
+    bottom: 9px;
+    width: 166px;
+  }
+}
+
+/* Uploaded product references: preserve the full portrait image and its printed label. */
+.elixir .elix-card-product-5 .elix-card-image,
+.elixir .elix-card-product-6 .elix-card-image {
+  aspect-ratio: 638 / 768;
+  background: #e2d5c3;
+}
+
+.elixir .elix-card-product-5 .elix-card-image img,
+.elixir .elix-card-product-6 .elix-card-image img {
+  object-fit: contain;
+  object-position: center;
+}
+
+.elixir .elix-modal-product-5,
+.elixir .elix-modal-product-6 {
+  background: #e2d5c3;
+}
+
+.elixir .elix-modal-product-5 img,
+.elixir .elix-modal-product-6 img {
+  object-fit: contain;
+  object-position: center;
+}
+
+@media (min-width: 900px) {
+  .elixir .elix-card-product-5 .elix-card-image,
+  .elixir .elix-card-product-6 .elix-card-image {
+    max-height: 460px;
+  }
+}
+
+.elixir .elix-skeleton-card { pointer-events: none; }
+.elixir .elix-skeleton {
+  background: linear-gradient(90deg, rgba(61,40,30,.06), rgba(61,40,30,.12), rgba(61,40,30,.06));
+  background-size: 200% 100%;
+  animation: elixir-shimmer 1.4s ease-in-out infinite;
+}
+.elixir .elix-skeleton-line {
+  display: block;
+  width: 78%;
+  height: 11px;
+  margin: 15px 0;
+  background: rgba(61,40,30,.09);
+  animation: elixir-shimmer 1.4s ease-in-out infinite;
+}
+.elixir .elix-skeleton-line.short { width: 48%; }
+.elixir .elix-empty .elix-button { margin-top: 20px; }
+.elixir .elix-consent {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: #c1b3a7;
+  font-size: 10px;
+  line-height: 1.8;
+  margin-top: 13px;
+}
+.elixir .elix-consent input { accent-color: var(--blue); margin-top: 4px; }
+.elixir .elix-prototype-note.is-error { color: #f1aaa0 !important; }
+.elixir .elix-inline-error {
+  padding: 12px;
+  margin-bottom: 16px;
+  color: #7b3832;
+  background: rgba(155,91,85,.1);
+  border: 1px solid rgba(155,91,85,.24);
+  font-size: 12px;
+  line-height: 1.7;
+}
+.elixir .elix-inline-error button {
+  display: block;
+  border: 0;
+  padding: 7px 0 0;
+  color: var(--blue-deep);
+  text-decoration: underline;
+  background: transparent;
+}
+.elixir .elix-saving {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--blue-deep);
+  font-size: 11px;
+}
+.elixir .elix-saving svg { animation: elixir-spin 1s linear infinite; }
+.elixir button:disabled { cursor: not-allowed; opacity: .55; }
+.elixir .elix-card-night-balm .elix-card-image,
+.elixir .elix-card-sunscreen .elix-card-image,
+.elixir .elix-modal-night-balm,
+.elixir .elix-modal-sunscreen { background: #e2d5c3; }
+.elixir .elix-card-night-balm .elix-card-image img,
+.elixir .elix-card-sunscreen .elix-card-image img,
+.elixir .elix-modal-night-balm img,
+.elixir .elix-modal-sunscreen img { object-fit: contain; object-position: center; }
+@keyframes elixir-shimmer { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@keyframes elixir-spin { to { transform: rotate(360deg); } }
