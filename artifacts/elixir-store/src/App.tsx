@@ -5,6 +5,15 @@ import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import NotFound from '@/pages/not-found';
 import { Elixir } from './Elixir';
+import { StoreShell } from './components/store-shell';
+import {
+  AccountPage,
+  CartPage,
+  CheckoutPage,
+  OrderDetailPage,
+  ProductDetailPage,
+  ProductsPage,
+} from './pages/store-pages';
 import {
   Route,
   Switch,
@@ -16,14 +25,20 @@ const queryClient = new QueryClient();
 
 function Router() {
   return (
-    // Keep a shared shell (sidebar, navbar) outside the boundary so it
-    // survives a page crash.
-    <RoutedErrorBoundary>
-      <Switch>
-        <Route path="/" component={Elixir} />
-        <Route component={NotFound} />
-      </Switch>
-    </RoutedErrorBoundary>
+    <StoreShell>
+      <RoutedErrorBoundary>
+        <Switch>
+          <Route path="/" component={Elixir} />
+          <Route path="/products" component={ProductsPage} />
+          <Route path="/products/:id" component={ProductDetailPage} />
+          <Route path="/cart" component={CartPage} />
+          <Route path="/checkout" component={CheckoutPage} />
+          <Route path="/account" component={AccountPage} />
+          <Route path="/orders/:id" component={OrderDetailPage} />
+          <Route component={NotFound} />
+        </Switch>
+      </RoutedErrorBoundary>
+    </StoreShell>
   );
 }
 
