@@ -14,3 +14,17 @@ mtime_ms = 1796838348398
 storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c6d543c2-cb69-415b-a6d4-15fec1842384/d1835f1f-7e01-41f8-b981-265ec2caa3fc/adbe11b6-04f3-4f53-a2da-0648682f0178"
 storage_version_token = "1796838429226177"
 content_type = "image/jpeg"
+
+[[outputs]]
+id = "cx9tcuZreqYyDNoylZ1nF"
+uri = "file://generated-artifacts/elixir-ux-review/comparison.html"
+type = "html"
+title = "ELIXIR | مقارنة قبل وبعد"
+description = "مقارنة ذاتية الاحتواء لصفحات الرئيسية والمجموعة والتفاصيل والسلة على شاشة 1440px وهاتف 402px."
+logical_id = "1a0747d1-9257-4073-bb82-caf876896353"
+content_hash = "sha256:8e528fc57c2401aef4ac8929be8e8c730dc205b092e2637b32e648d1e5fbb6b3"
+size = 924417
+mtime_ms = 1796841647925
+storage_uri = "gcs://replit-rams-assets-pike/rams/assets/repl:c6d543c2-cb69-415b-a6d4-15fec1842384/1a0747d1-9257-4073-bb82-caf876896353/7b0e5d51-d6aa-48ad-8109-fbfa55fc7071"
+storage_version_token = "1796841713342073"
+content_type = "text/html"

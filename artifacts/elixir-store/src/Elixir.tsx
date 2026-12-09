@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { useLocation } from 'wouter';
+import { Link, useLocation } from 'wouter';
 import {
   ArrowLeft, ArrowUpLeft, Check, Heart, Minus, Plus, Search, ShoppingBag,
   Trash2, X, Droplets, Leaf, ShieldCheck, AlertCircle,
@@ -7,7 +7,6 @@ import {
 import { MAX_BAG_QUANTITY, bagTotal, type BagLine } from './shopping-bag';
 import { formatKwd, productImageUrl, useStoreCart, useStoreProducts, type StoreProduct } from './lib/store-context';
 import './elixir-group.css';
-import './elixir.css';
 
 const categories = ['الكل', 'غسول', 'سيروم', 'ترطيب'];
 const concernOptions = ['جفاف', 'بهتان', 'احمرار', 'تصبغات', 'مسام', 'ملمس'];
@@ -117,7 +116,7 @@ export function Elixir() {
   return <>
     <div className="elix-home">
       <section className="elix-container elix-opening-quote-band" aria-label="فلسفة إكسير"><p className="elix-opening-quote">«العناية ليست إضافةً للجمال، بل عودةٌ لطيفة إلى الذات.»</p></section>
-      <section className="elix-container elix-hero" id="home"><div className="elix-hero-copy"><span className="elix-kicker">طقسٌ من النقاء اليومي</span><h1 className="elix-display">نقاءٌ<br /><span>يتجدّد</span></h1><p>عناية تستمد هدوءها من الطبيعة، وتمنح بشرتكِ ما تحتاجه لتشرق بجمالها الحقيقي. لحظات صغيرة، وأثر يدوم.</p><button className="elix-button" onClick={() => scrollTo('quiz')} data-testid="button-home-quiz">اكتشفي روتينكِ الآن <ArrowLeft /></button><div className="elix-hero-foot"><span>عناية نقية</span><i /><span>مستوحاة من الطبيعة</span></div></div><div className="elix-hero-art"><img src={productImageUrl('elixir-hero.jpg')} alt="عبوة إكسير للعناية بالبشرة على حجر طبيعي" /><span className="elix-hero-index">EST. 2024 — KUWAIT</span><div className="elix-art-stamp"><div><b>نقاء</b>يتجدّد</div></div></div></section>
+      <section className="elix-container elix-hero" id="home"><div className="elix-hero-copy"><span className="elix-kicker">طقسٌ من النقاء اليومي</span><h1 className="elix-display">نقاءٌ<br /><span>يتجدّد</span></h1><p>عناية تستمد هدوءها من الطبيعة، وتمنح بشرتكِ ما تحتاجه لتشرق بجمالها الحقيقي. لحظات صغيرة، وأثر يدوم.</p><div className="elix-hero-actions"><Link className="elix-button" href="/products" data-testid="link-home-shop">اكتشفي المجموعة <ArrowLeft /></Link><button className="elix-secondary-button" onClick={() => scrollTo('quiz')} data-testid="button-home-quiz">اكتشفي روتينكِ <ArrowLeft /></button></div><div className="elix-hero-foot"><span>عناية نقية</span><i /><span>مستوحاة من الطبيعة</span></div></div><div className="elix-hero-art"><img src={productImageUrl('elixir-hero.jpg')} alt="عبوة إكسير للعناية بالبشرة على حجر طبيعي" /><span className="elix-hero-index">EST. 2024 — KUWAIT</span><div className="elix-art-stamp"><div><b>نقاء</b>يتجدّد</div></div></div></section>
       <section className="elix-container elix-story" id="story"><div><span className="elix-kicker">حكاية إكسير</span><h2 className="elix-display">التفاصيل الصغيرة,<br />تصنع الفارق</h2></div><div className="elix-story-copy"><p>في إكسير، نؤمن أن الجمال لا يحتاج إلى الكثير؛ بل إلى ما يشبهكِ. نختار مكوناتنا بعناية، ونصوغها في تركيبات لطيفة تمنح البشرة مساحة لتكون على طبيعتها.</p><p>من خيرات الأرض العربية، إلى تفاصيل روتينكِ اليومي — عناية هادئة، صادقة، ومصممة لترافقكِ كما أنتِ.</p><div className="elix-story-sign"><span /> جمالكِ على مهل</div></div></section>
       <section className="elix-ritual" id="quiz"><div className="elix-container"><div className="elix-ritual-head"><span className="elix-kicker">خطوتكِ الأولى</span><h2 className="elix-display">لنتعرّف على بشرتكِ</h2><p>اختاري ما يصف بشرتكِ اليوم، وسنقترح لكِ بداية لطيفة.</p></div><div className="elix-quiz">
         <div className="elix-field"><label>١. نوع بشرتكِ</label><div className="elix-options">{['جافة', 'دهنية', 'مختلطة', 'عادية', 'حساسة'].map((item) => <button key={item} className={`elix-option ${skin === item ? 'active' : ''}`} aria-pressed={skin === item} onClick={() => { setSkin(item); setQuizSubmitted(false); }} data-testid={`button-skin-${item}`}>{item}</button>)}</div></div>
