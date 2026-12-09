@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ELIXIR | غسول الصفاء اللطيف</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Playfair+Display:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --ivory: #EFE9DF;
+      --sand: #E2D5C3;
+      --brown: #3D281E;
+      --blue: #92A8C2;
+      --blue-deep: #738CA9;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      width: 100vw;
+      height: 100vh;
+      margin: 0;
+      overflow: hidden;
+      background: var(--ivory);
+    }
+    body { font-family: 'IBM Plex Sans Arabic', sans-serif; color: var(--brown); }
+    .artwork {
+      width: 100vw;
+      height: 100vh;
+      display: grid;
+      grid-template-columns: 44% 56%;
+      background: var(--ivory);
+      overflow: hidden;
+    }
+    .copy {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      justify-content: space-between;
+      padding: 7vh 5vw 8vh 3vw;
+    }
+    .logo-signature {
+      position: relative;
+      flex: none;
+      width: 17vw;
+      height: 17vw;
+      max-width: 19vw;
+      max-height: 19vw;
+      overflow: hidden;
+      border-radius: 50%;
+      background: var(--ivory);
+    }
+    .logo {
+      position: absolute;
+      top: 60%;
+      left: 50%;
+      display: block;
+      width: 108%;
+      height: 108%;
+      max-width: none;
+      max-height: none;
+      object-fit: cover;
+      object-position: 50% 42%;
+      transform: translate(-50%, -50%);
+      mix-blend-mode: multiply;
+    }
+    .copy-main { margin-block: auto; padding: 7vh 0 5vh; }
+    .tagline {
+      margin: 4vh 0 0;
+      color: var(--blue-deep);
+      font-family: 'Playfair Display', 'IBM Plex Sans Arabic', serif;
+      font-size: 2.25vw;
+      font-weight: 400;
+      letter-spacing: .04em;
+    }
+    .photograph {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      min-width: 0;
+      overflow: hidden;
+      background: var(--sand);
+    }
+    .photograph img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: 54% center;
+    }
+    .photograph::after {
+      content: "";
+      position: absolute;
+      inset: 2.6vh 2.1vw;
+      border: 1px solid rgba(239,233,223,.55);
+      pointer-events: none;
+    }
+    @media (max-aspect-ratio: 4/5) {
+      .artwork { grid-template-columns: 43% 57%; }
+      .copy { padding: 6vh 4vw 7vh 2vw; }
+      .logo-signature { width: 20vw; height: 20vw; max-width: 22vw; max-height: 22vw; }
+      .tagline { font-size: 3.3vw; }
+      .photograph img { object-position: 54% center; }
+    }
+    @media (max-width: 540px) {
+      .artwork { grid-template-columns: 44% 56%; }
+      .copy { padding: 7vh 4vw 8vh 2vw; }
+      .logo-signature { width: 22vw; height: 22vw; max-width: 24vw; max-height: 24vw; }
+      .tagline { font-size: 3.8vw; }
+      .photograph::after { inset: 1.5vh 2vw; }
+    }
+  </style>
+</head>
+<body>
+  <main class="artwork" aria-label="تصميم حملة إكسير لغسول الصفاء اللطيف">
+    <section class="copy">
+      <div class="logo-signature">
+        <img class="logo" src="/__mockup/images/elixir-approved-logo.png" alt="شعار إكسير ELIXIR">
+      </div>
+      <div class="copy-main">
+        <p class="tagline">نقاء يتجدد</p>
+      </div>
+    </section>
+    <div class="photograph">
+      <img src="/__mockup/images/elixir-reference-cleanser.png" alt="الصورة المرجعية الحالية لغسول الصفاء اللطيف">
+    </div>
+  </main>
+</body>
+</html>

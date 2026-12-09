@@ -1,2 +1,2 @@
-- [Elixir product presentation](elixir-product-presentation.md) — product names must stay beside images on phone and desktop.
+- [Elixir product presentation](elixir-product-presentation.md) — keep names beside images and separate campaign branding from unverified packaging.
 - [Elixir commerce approvals](elixir-commerce.md) — Supabase holds the approved KWD catalog; demo orders do not charge or reduce stock.
