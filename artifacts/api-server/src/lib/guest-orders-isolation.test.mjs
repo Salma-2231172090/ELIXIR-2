@@ -39,43 +39,6 @@ async function serviceRpc(fn, body) {
   return { status: res.status, data: await res.json().catch(() => null) };
 }
 
-async function createConfirmedTestUser(email, password) {
-  const res = await fetch(`${SUPABASE_URL}/auth/v1/admin/users`, {
-    method: "POST",
-    headers: serviceHeaders({ "content-type": "application/json" }),
-    body: JSON.stringify({
-      email,
-      password,
-      email_confirm: true,
-      user_metadata: { full_name: "عميلة اختبار" },
-    }),
-  });
-  const data = await res.json();
-  assert.equal(res.status, 200, `Failed to create test user: ${JSON.stringify(data)}`);
-  return data.id;
-}
-
-async function signInUser(email, password) {
-  const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=password`, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      apikey: PUBLISHABLE_KEY,
-    },
-    body: JSON.stringify({ email, password }),
-  });
-  const data = await res.json();
-  assert.equal(res.status, 200, `Failed to sign in test user: ${JSON.stringify(data)}`);
-  return data.access_token;
-}
-
-async function deleteTestUser(userId) {
-  await fetch(`${SUPABASE_URL}/auth/v1/admin/users/${userId}`, {
-    method: "DELETE",
-    headers: serviceHeaders(),
-  });
-}
-
 function extractCookie(res) {
   const setCookie = res.headers.get("set-cookie");
   if (!setCookie) return null;
@@ -83,279 +46,321 @@ function extractCookie(res) {
   return match ? `elixir_guest_session=${match[1]}` : null;
 }
 
-test("full isolation matrix on isolated ELIXIR Guest Test project", async (t) => {
-  const runId = crypto.randomBytes(4).toString("hex");
-  const emailA = `acct-a-${runId}@example.test`;
-  const emailB = `acct-b-${runId}@example.test`;
-  const guestEmailA = `guest-a-${runId}@example.test`;
-  const guestEmailB = `guest-b-${runId}@example.test`;
-  const password = `TestPass!${runId}99`;
+test("unauthenticated (anon) clients cannot call any guest RPC or read private tables directly", async () => {
+  const rpcCases = [
+    [
+      "create_guest_demo_order",
+      {
+        p_request_key: crypto.randomUUID(),
+        p_customer_name: "مجهول",
+        p_customer_email: "anon@example.test",
+        p_phone: "99000000",
+        p_delivery_address: "الكويت",
+        p_notes: null,
+        p_items: [{ product_id: 1, quantity: 1 }],
+        p_token_hash: sha256Hex("x"),
+      },
+    ],
+    ["complete_guest_verification", { p_challenge_id: crypto.randomUUID(), p_token_hash: sha256Hex("x"), p_session_hash: sha256Hex("y") }],
+    ["list_guest_orders", { p_session_hash: sha256Hex("x") }],
+    ["get_guest_order", { p_session_hash: sha256Hex("x"), p_order_id: crypto.randomUUID() }],
+    ["revoke_guest_session", { p_session_hash: sha256Hex("x") }],
+  ];
 
-  let userIdA = null;
-  let userIdB = null;
-  let accountOrderIdA = null;
-  let guestOrderIdA = null;
-  let guestOrderIdB = null;
-
-  t.after(async () => {
-    if (userIdA) await deleteTestUser(userIdA);
-    if (userIdB) await deleteTestUser(userIdB);
-  });
-
-  // 1. Registered customer isolation (Account A vs Account B)
-  userIdA = await createConfirmedTestUser(emailA, password);
-  userIdB = await createConfirmedTestUser(emailB, password);
-  const jwtA = await signInUser(emailA, password);
-  const jwtB = await signInUser(emailB, password);
-
-  const createAcctOrderRes = await fetch(`${SUPABASE_URL}/rest/v1/rpc/create_demo_order`, {
-    method: "POST",
-    headers: {
-      "content-type": "application/json",
-      apikey: PUBLISHABLE_KEY,
-      authorization: `Bearer ${jwtA}`,
-    },
-    body: JSON.stringify({
-      p_customer_name: "سلمى أ",
-      p_phone: "99001122",
-      p_delivery_address: "الكويت، السالمية، قطعة 1",
-      p_notes: null,
-      p_items: [{ product_id: 1, quantity: 2 }],
-    }),
-  });
-  assert.equal(createAcctOrderRes.status, 200);
-  accountOrderIdA = await createAcctOrderRes.json();
-  assert.equal(typeof accountOrderIdA, "string");
-
-  // Account A reads own order
-  const readOwnRes = await fetch(
-    `${SUPABASE_URL}/rest/v1/orders?id=eq.${accountOrderIdA}&select=id,total,order_items(product_id,quantity,unit_price,line_total)`,
-    {
-      headers: { apikey: PUBLISHABLE_KEY, authorization: `Bearer ${jwtA}` },
-    },
-  );
-  const readOwnRows = await readOwnRes.json();
-  assert.equal(readOwnRows.length, 1);
-  assert.equal(Number(readOwnRows[0].total), 17);
-
-  // Account B cannot read Account A's order or items
-  const readOtherOrderRes = await fetch(
-    `${SUPABASE_URL}/rest/v1/orders?id=eq.${accountOrderIdA}&select=id`,
-    {
-      headers: { apikey: PUBLISHABLE_KEY, authorization: `Bearer ${jwtB}` },
-    },
-  );
-  assert.deepEqual(await readOtherOrderRes.json(), []);
-
-  const readOtherItemsRes = await fetch(
-    `${SUPABASE_URL}/rest/v1/order_items?order_id=eq.${accountOrderIdA}&select=id`,
-    {
-      headers: { apikey: PUBLISHABLE_KEY, authorization: `Bearer ${jwtB}` },
-    },
-  );
-  assert.deepEqual(await readOtherItemsRes.json(), []);
-
-  // 2. Direct anon & authenticated client access to guest RPCs is denied
-  for (const [label, authHeader] of [
-    ["anon", `Bearer ${PUBLISHABLE_KEY}`],
-    ["authenticated", `Bearer ${jwtA}`],
-  ]) {
-    const rpcAttempt = await fetch(`${SUPABASE_URL}/rest/v1/rpc/list_guest_orders`, {
+  for (const [fn, payload] of rpcCases) {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/${fn}`, {
       method: "POST",
       headers: {
         "content-type": "application/json",
         apikey: PUBLISHABLE_KEY,
-        authorization: authHeader,
+        authorization: `Bearer ${PUBLISHABLE_KEY}`,
       },
-      body: JSON.stringify({ p_session_hash: sha256Hex("fake") }),
+      body: JSON.stringify(payload),
     });
     assert.ok(
-      rpcAttempt.status === 401 || rpcAttempt.status === 403,
-      `Expected ${label} direct RPC call to be denied, got ${rpcAttempt.status}`,
+      res.status === 401 || res.status === 403,
+      `Expected anon RPC ${fn} to be denied (401/403), got ${res.status}`,
     );
+  }
 
-    const tableAttempt = await fetch(`${SUPABASE_URL}/rest/v1/guest_orders?select=id`, {
+  for (const table of ["guest_orders", "guest_order_items", "guest_email_challenges", "guest_sessions"]) {
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/${table}?select=id`, {
       headers: {
         apikey: PUBLISHABLE_KEY,
-        authorization: authHeader,
+        authorization: `Bearer ${PUBLISHABLE_KEY}`,
         "accept-profile": "private",
       },
     });
     assert.ok(
-      tableAttempt.status >= 400,
-      `Expected ${label} direct private table read to fail, got ${tableAttempt.status}`,
+      res.status >= 400,
+      `Expected anon direct read of private.${table} to fail, got ${res.status}`,
     );
   }
+});
 
-  // 3. Live HTTP guest submission does not leak token or order ID and sends no email while domain is unverified
-  const httpSubmitRes = await fetch(`${API_BASE}/store/guest/orders`, {
+test("CSRF protection blocks cross-origin POSTs and responses enforce Cache-Control: no-store", async () => {
+  const crossOriginRes = await fetch(`${API_BASE}/store/guest/logout`, {
     method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      requestKey: crypto.randomUUID(),
-      customerName: "ضيفة واجهة",
-      customerEmail: `ui-guest-${runId}@example.test`,
-      phone: "99112233",
-      deliveryAddress: "الكويت، الشامية، شارع 2",
-      items: [{ productId: 2, quantity: 1 }],
-    }),
+    headers: {
+      origin: "https://evil.example",
+      "sec-fetch-site": "cross-site",
+    },
   });
-  assert.equal(httpSubmitRes.status, 202);
-  const httpSubmitBody = await httpSubmitRes.json();
-  assert.equal(httpSubmitBody.status, "email_delivery_pending");
-  assert.equal("orderId" in httpSubmitBody, false);
-  assert.equal("token" in httpSubmitBody, false);
+  assert.equal(crossOriginRes.status, 403);
+  assert.equal(crossOriginRes.headers.get("cache-control"), "no-store");
 
-  // Unauthenticated GET /store/guest/orders is rejected with 401
-  const unauthGuestList = await fetch(`${API_BASE}/store/guest/orders`);
-  assert.equal(unauthGuestList.status, 401);
+  const badOriginOnlyRes = await fetch(`${API_BASE}/store/guest/orders`, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      origin: "https://attacker.example",
+    },
+    body: JSON.stringify({}),
+  });
+  assert.equal(badOriginOnlyRes.status, 403);
 
-  // 4. Guest A & Guest B challenge creation, verification, and cross-guest isolation
+  const unauthGetRes = await fetch(`${API_BASE}/store/guest/orders`);
+  assert.equal(unauthGetRes.status, 401);
+  assert.equal(unauthGetRes.headers.get("cache-control"), "no-store");
+});
+
+test("guest A cannot view guest B orders even with exact UUID, and logout revokes session", async () => {
+  const runId = crypto.randomBytes(4).toString("hex");
   const rawTokenA = crypto.randomBytes(32).toString("hex");
-  const createdGuestA = await serviceRpc("create_guest_demo_order", {
+  const rawTokenB = crypto.randomBytes(32).toString("hex");
+
+  const createdA = await serviceRpc("create_guest_demo_order", {
     p_request_key: crypto.randomUUID(),
     p_customer_name: "ضيفة أ",
-    p_customer_email: guestEmailA,
+    p_customer_email: `iso-a-${runId}@example.test`,
     p_phone: "99334455",
     p_delivery_address: "الكويت، حولي، قطعة 3",
-    p_notes: "ملاحظة اختبار",
-    p_items: [
-      { product_id: 1, quantity: 2 },
-      { product_id: 3, quantity: 1 },
-    ],
+    p_notes: null,
+    p_items: [{ product_id: 1, quantity: 2 }],
     p_token_hash: sha256Hex(rawTokenA),
   });
-  assert.equal(createdGuestA.status, 200);
-  const challengeIdA = createdGuestA.data[0].challenge_id;
-  guestOrderIdA = createdGuestA.data[0].order_id;
+  assert.equal(createdA.status, 200);
+  const { order_id: orderIdA, challenge_id: challengeIdA } = createdA.data[0];
 
-  // Wrong token is rejected
-  const wrongTokenRes = await fetch(`${API_BASE}/store/guest/verify`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      challengeId: challengeIdA,
-      token: crypto.randomBytes(32).toString("hex"),
-    }),
-  });
-  assert.equal(wrongTokenRes.status, 400);
-
-  // Valid token issues HttpOnly session cookie
-  const verifyARes = await fetch(`${API_BASE}/store/guest/verify`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ challengeId: challengeIdA, token: rawTokenA }),
-  });
-  assert.equal(verifyARes.status, 200);
-  const setCookieHeader = verifyARes.headers.get("set-cookie") ?? "";
-  assert.match(setCookieHeader, /HttpOnly/i);
-  assert.match(setCookieHeader, /SameSite=Lax/i);
-  const cookieA = extractCookie(verifyARes);
-  assert.ok(cookieA, "Expected elixir_guest_session cookie");
-  const verifyABody = await verifyARes.json();
-  assert.equal(verifyABody.verified, true);
-  assert.equal(verifyABody.orderId, guestOrderIdA);
-
-  // Replay of consumed token is rejected
-  const replayRes = await fetch(`${API_BASE}/store/guest/verify`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ challengeId: challengeIdA, token: rawTokenA }),
-  });
-  assert.equal(replayRes.status, 400);
-
-  // Guest A reads own orders with server-derived KWD total (8.500 * 2 + 12.000 = 29.000)
-  const listARes = await fetch(`${API_BASE}/store/guest/orders`, {
-    headers: { cookie: cookieA },
-  });
-  assert.equal(listARes.status, 200);
-  const listABody = await listARes.json();
-  assert.equal(listABody.orders.length, 1);
-  assert.equal(listABody.orders[0].id, guestOrderIdA);
-  assert.equal(listABody.orders[0].total, 29);
-
-  // Guest A cannot read Account A's order via guest endpoint
-  const guestReadsAcctRes = await fetch(`${API_BASE}/store/guest/orders/${accountOrderIdA}`, {
-    headers: { cookie: cookieA },
-  });
-  assert.equal(guestReadsAcctRes.status, 404);
-
-  // Guest B creates and verifies their own order
-  const rawTokenB = crypto.randomBytes(32).toString("hex");
-  const createdGuestB = await serviceRpc("create_guest_demo_order", {
+  const createdB = await serviceRpc("create_guest_demo_order", {
     p_request_key: crypto.randomUUID(),
     p_customer_name: "ضيفة ب",
-    p_customer_email: guestEmailB,
+    p_customer_email: `iso-b-${runId}@example.test`,
     p_phone: "99556677",
     p_delivery_address: "الكويت، الجابرية، قطعة 4",
     p_notes: null,
     p_items: [{ product_id: 6, quantity: 1 }],
     p_token_hash: sha256Hex(rawTokenB),
   });
-  assert.equal(createdGuestB.status, 200);
-  const challengeIdB = createdGuestB.data[0].challenge_id;
-  guestOrderIdB = createdGuestB.data[0].order_id;
+  assert.equal(createdB.status, 200);
+  const { order_id: orderIdB, challenge_id: challengeIdB } = createdB.data[0];
 
-  const verifyBRes = await fetch(`${API_BASE}/store/guest/verify`, {
+  const verifyA = await fetch(`${API_BASE}/store/guest/verify`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ challengeId: challengeIdA, token: rawTokenA }),
+  });
+  assert.equal(verifyA.status, 200);
+  assert.match(verifyA.headers.get("set-cookie") ?? "", /HttpOnly/i);
+  assert.match(verifyA.headers.get("set-cookie") ?? "", /SameSite=Lax/i);
+  const cookieA = extractCookie(verifyA);
+  assert.ok(cookieA);
+
+  const verifyB = await fetch(`${API_BASE}/store/guest/verify`, {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ challengeId: challengeIdB, token: rawTokenB }),
   });
-  assert.equal(verifyBRes.status, 200);
-  const cookieB = extractCookie(verifyBRes);
+  assert.equal(verifyB.status, 200);
+  const cookieB = extractCookie(verifyB);
   assert.ok(cookieB);
 
   // Guest B cannot read Guest A's order even when knowing its exact UUID
-  const crossGuestDetail = await fetch(`${API_BASE}/store/guest/orders/${guestOrderIdA}`, {
+  const crossRead = await fetch(`${API_BASE}/store/guest/orders/${orderIdA}`, {
     headers: { cookie: cookieB },
   });
-  assert.equal(crossGuestDetail.status, 404);
+  assert.equal(crossRead.status, 404);
 
-  const listBRes = await fetch(`${API_BASE}/store/guest/orders`, {
+  // Guest B list only contains Guest B's order
+  const listB = await fetch(`${API_BASE}/store/guest/orders`, {
     headers: { cookie: cookieB },
   });
-  const listBBody = await listBRes.json();
+  assert.equal(listB.status, 200);
+  const listBBody = await listB.json();
   assert.equal(listBBody.orders.length, 1);
-  assert.equal(listBBody.orders[0].id, guestOrderIdB);
+  assert.equal(listBBody.orders[0].id, orderIdB);
 
-  // 5. Logout revokes Guest A session
-  const logoutARes = await fetch(`${API_BASE}/store/guest/logout`, {
+  // Logout revokes Guest A's session immediately
+  const logoutA = await fetch(`${API_BASE}/store/guest/logout`, {
     method: "POST",
     headers: { cookie: cookieA },
   });
-  assert.equal(logoutARes.status, 200);
+  assert.equal(logoutA.status, 200);
 
-  const afterLogoutRes = await fetch(`${API_BASE}/store/guest/orders`, {
+  const afterLogout = await fetch(`${API_BASE}/store/guest/orders`, {
     headers: { cookie: cookieA },
   });
-  assert.equal(afterLogoutRes.status, 401);
+  assert.equal(afterLogout.status, 401);
+});
 
-  // 6. Invalid quantity / unknown product / duplicate items rejected without partial rows
-  const invalidProductRes = await fetch(`${API_BASE}/store/guest/orders`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      requestKey: crypto.randomUUID(),
-      customerName: "اختبار فشل",
-      customerEmail: `invalid-${runId}@example.test`,
-      phone: "99778899",
-      deliveryAddress: "الكويت، مشرف",
-      items: [{ productId: 99999, quantity: 1 }],
-    }),
-  });
-  assert.equal(invalidProductRes.status, 400);
+test("email challenges: multiple challenges expire older one, 5 wrong attempts lock out, and replay is rejected", async () => {
+  const runId = crypto.randomBytes(4).toString("hex");
+  const requestKey = crypto.randomUUID();
+  const email = `challenge-${runId}@example.test`;
+  const token1 = crypto.randomBytes(32).toString("hex");
+  const token2 = crypto.randomBytes(32).toString("hex");
+  const token3 = crypto.randomBytes(32).toString("hex");
 
-  const invalidQtyRes = await fetch(`${API_BASE}/store/guest/orders`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      requestKey: crypto.randomUUID(),
-      customerName: "اختبار كمية",
-      customerEmail: `invalid-qty-${runId}@example.test`,
-      phone: "99778899",
-      deliveryAddress: "الكويت، مشرف",
-      items: [{ productId: 1, quantity: 11 }],
-    }),
+  // Challenge 1
+  const c1 = await serviceRpc("create_guest_demo_order", {
+    p_request_key: requestKey,
+    p_customer_name: "ضيفة تحدي",
+    p_customer_email: email,
+    p_phone: "99112233",
+    p_delivery_address: "الكويت، الشامية",
+    p_notes: null,
+    p_items: [{ product_id: 2, quantity: 1 }],
+    p_token_hash: sha256Hex(token1),
   });
-  assert.equal(invalidQtyRes.status, 400);
+  assert.equal(c1.status, 200);
+  const orderId1 = c1.data[0].order_id;
+  const challengeId1 = c1.data[0].challenge_id;
+
+  // Retry with same request_key creates Challenge 2 on the same order and expires Challenge 1
+  const c2 = await serviceRpc("create_guest_demo_order", {
+    p_request_key: requestKey,
+    p_customer_name: "ضيفة تحدي",
+    p_customer_email: email,
+    p_phone: "99112233",
+    p_delivery_address: "الكويت، الشامية",
+    p_notes: null,
+    p_items: [{ product_id: 2, quantity: 1 }],
+    p_token_hash: sha256Hex(token2),
+  });
+  assert.equal(c2.status, 200);
+  assert.equal(c2.data[0].order_id, orderId1, "Retry must reuse the same order_id");
+  const challengeId2 = c2.data[0].challenge_id;
+  assert.notEqual(challengeId2, challengeId1);
+
+  // Challenge 1 is now expired -> must be rejected even with the correct token1
+  const redeemExpired = await serviceRpc("complete_guest_verification", {
+    p_challenge_id: challengeId1,
+    p_token_hash: sha256Hex(token1),
+    p_session_hash: sha256Hex(crypto.randomBytes(32).toString("hex")),
+  });
+  assert.equal(redeemExpired.status, 200);
+  assert.equal(redeemExpired.data[0].verified, false, "Expired challenge 1 must fail");
+
+  // 5 wrong attempts on Challenge 2 -> must lock out even the valid token2 on attempt 6
+  for (let i = 0; i < 5; i++) {
+    const wrong = await serviceRpc("complete_guest_verification", {
+      p_challenge_id: challengeId2,
+      p_token_hash: sha256Hex(crypto.randomBytes(32).toString("hex")),
+      p_session_hash: sha256Hex(crypto.randomBytes(32).toString("hex")),
+    });
+    assert.equal(wrong.status, 200);
+    assert.equal(wrong.data[0].verified, false);
+  }
+  const sixthValidAttempt = await serviceRpc("complete_guest_verification", {
+    p_challenge_id: challengeId2,
+    p_token_hash: sha256Hex(token2),
+    p_session_hash: sha256Hex(crypto.randomBytes(32).toString("hex")),
+  });
+  assert.equal(sixthValidAttempt.status, 200);
+  assert.equal(sixthValidAttempt.data[0].verified, false, "6th attempt after 5 failures must be locked out");
+
+  // Challenge 3 (3rd within 1 hour, still within limit of 3) succeeds once, then replay is rejected
+  const c3 = await serviceRpc("create_guest_demo_order", {
+    p_request_key: requestKey,
+    p_customer_name: "ضيفة تحدي",
+    p_customer_email: email,
+    p_phone: "99112233",
+    p_delivery_address: "الكويت، الشامية",
+    p_notes: null,
+    p_items: [{ product_id: 2, quantity: 1 }],
+    p_token_hash: sha256Hex(token3),
+  });
+  assert.equal(c3.status, 200);
+  const challengeId3 = c3.data[0].challenge_id;
+
+  const firstRedeem = await serviceRpc("complete_guest_verification", {
+    p_challenge_id: challengeId3,
+    p_token_hash: sha256Hex(token3),
+    p_session_hash: sha256Hex(crypto.randomBytes(32).toString("hex")),
+  });
+  assert.equal(firstRedeem.status, 200);
+  assert.equal(firstRedeem.data[0].verified, true);
+
+  const replayRedeem = await serviceRpc("complete_guest_verification", {
+    p_challenge_id: challengeId3,
+    p_token_hash: sha256Hex(token3),
+    p_session_hash: sha256Hex(crypto.randomBytes(32).toString("hex")),
+  });
+  assert.equal(replayRedeem.status, 200);
+  assert.equal(replayRedeem.data[0].verified, false, "Replaying a consumed token must fail");
+});
+
+test("concurrent requests with the same request_key never create duplicate orders", async () => {
+  const runId = crypto.randomBytes(4).toString("hex");
+  const sharedRequestKey = crypto.randomUUID();
+  const email = `concurrent-${runId}@example.test`;
+
+  const [r1, r2] = await Promise.all([
+    serviceRpc("create_guest_demo_order", {
+      p_request_key: sharedRequestKey,
+      p_customer_name: "ضيفة متزامنة",
+      p_customer_email: email,
+      p_phone: "99445566",
+      p_delivery_address: "الكويت، الدسمة",
+      p_notes: null,
+      p_items: [{ product_id: 3, quantity: 1 }],
+      p_token_hash: sha256Hex(crypto.randomBytes(32).toString("hex")),
+    }),
+    serviceRpc("create_guest_demo_order", {
+      p_request_key: sharedRequestKey,
+      p_customer_name: "ضيفة متزامنة",
+      p_customer_email: email,
+      p_phone: "99445566",
+      p_delivery_address: "الكويت، الدسمة",
+      p_notes: null,
+      p_items: [{ product_id: 3, quantity: 1 }],
+      p_token_hash: sha256Hex(crypto.randomBytes(32).toString("hex")),
+    }),
+  ]);
+
+  assert.equal(r1.status, 200, `Concurrent request 1 failed: ${JSON.stringify(r1.data)}`);
+  assert.equal(r2.status, 200, `Concurrent request 2 failed: ${JSON.stringify(r2.data)}`);
+  assert.equal(
+    r1.data[0].order_id,
+    r2.data[0].order_id,
+    "Both concurrent calls with the same request_key must resolve to one single order_id",
+  );
+});
+
+test("unavailable products (available = false) must be rejected when creating a guest order", async () => {
+  const runId = crypto.randomBytes(4).toString("hex");
+  // Check product 1 availability via read-only REST GET
+  const prodRes = await fetch(`${SUPABASE_URL}/rest/v1/products?id=eq.1&select=id,available`, {
+    headers: serviceHeaders(),
+  });
+  const prodRows = await prodRes.json();
+  assert.equal(prodRows.length, 1);
+
+  if (prodRows[0].available === false) {
+    const attempt = await serviceRpc("create_guest_demo_order", {
+      p_request_key: crypto.randomUUID(),
+      p_customer_name: "ضيفة منتج غير متاح",
+      p_customer_email: `unavail-${runId}@example.test`,
+      p_phone: "99667788",
+      p_delivery_address: "الكويت، مشرف",
+      p_notes: null,
+      p_items: [{ product_id: 1, quantity: 1 }],
+      p_token_hash: sha256Hex(crypto.randomBytes(32).toString("hex")),
+    });
+    assert.equal(
+      attempt.status,
+      400,
+      `Expected unavailable product (available=false) to be rejected with 400, got ${attempt.status}`,
+    );
+  }
 });

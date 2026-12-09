@@ -89,6 +89,58 @@ function readGuestSessionCookie(req: Request): string | null {
   return typeof value === "string" && value.length >= 32 ? value : null;
 }
 
+function getExpectedHost(req: Request): string {
+  return (req.get("x-forwarded-host") ?? req.get("host") ?? "")
+    .split(",")[0]
+    .trim()
+    .toLowerCase();
+}
+
+function requireSameOrigin(req: Request, res: Response): boolean {
+  const fetchSite = req.get("sec-fetch-site")?.trim().toLowerCase();
+  if (fetchSite && fetchSite !== "same-origin" && fetchSite !== "none") {
+    res.status(403).json({ error: "طلب غير مصرح به من مصدر خارجي." });
+    return false;
+  }
+
+  const expectedHost = getExpectedHost(req);
+  const originHeader = req.get("origin")?.trim();
+  if (originHeader) {
+    try {
+      const originHost = new URL(originHeader).host.toLowerCase();
+      if (!expectedHost || originHost !== expectedHost) {
+        res.status(403).json({ error: "طلب غير مصرح به من مصدر خارجي." });
+        return false;
+      }
+    } catch {
+      res.status(403).json({ error: "طلب غير مصرح به من مصدر خارجي." });
+      return false;
+    }
+    return true;
+  }
+
+  const refererHeader = req.get("referer")?.trim();
+  if (refererHeader) {
+    try {
+      const refererHost = new URL(refererHeader).host.toLowerCase();
+      if (!expectedHost || refererHost !== expectedHost) {
+        res.status(403).json({ error: "طلب غير مصرح به من مصدر خارجي." });
+        return false;
+      }
+    } catch {
+      res.status(403).json({ error: "طلب غير مصرح به من مصدر خارجي." });
+      return false;
+    }
+  }
+
+  return true;
+}
+
+router.use("/store/guest", (_req, res, next) => {
+  res.setHeader("Cache-Control", "no-store");
+  next();
+});
+
 function handleGuestError(req: Request, res: Response, err: unknown): void {
   if (err instanceof GuestOrderError) {
     res.status(err.status).json({ error: err.message });
@@ -99,6 +151,7 @@ function handleGuestError(req: Request, res: Response, err: unknown): void {
 }
 
 router.post("/store/guest/orders", async (req, res): Promise<void> => {
+  if (!requireSameOrigin(req, res)) return;
   if (!checkWriteRateLimit(req, res)) return;
 
   const parsed = CreateGuestDemoOrderBody.safeParse(req.body);
@@ -121,6 +174,7 @@ router.post("/store/guest/orders", async (req, res): Promise<void> => {
 });
 
 router.post("/store/guest/verify", async (req, res): Promise<void> => {
+  if (!requireSameOrigin(req, res)) return;
   if (!checkWriteRateLimit(req, res)) return;
 
   const parsed = VerifyGuestOrderAccessBody.safeParse(req.body);
@@ -217,6 +271,7 @@ router.get("/store/guest/orders/:id", async (req, res): Promise<void> => {
 });
 
 router.post("/store/guest/logout", async (req, res): Promise<void> => {
+  if (!requireSameOrigin(req, res)) return;
   const sessionToken = readGuestSessionCookie(req);
   clearGuestSessionCookie(req, res);
 

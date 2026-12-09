@@ -125,6 +125,20 @@ async function callGuestRpc<T>(
       );
     }
 
+    if (pgMessage.includes("cannot be retried")) {
+      throw new GuestOrderError(
+        409,
+        "لا يمكن إعادة إرسال هذا الطلب بنفس المفتاح. أنشئي طلباً جديداً.",
+      );
+    }
+
+    if (pgMessage.includes("not available for demo orders")) {
+      throw new GuestOrderError(
+        400,
+        "أحد المنتجات المختارة غير متاح حالياً للطلب.",
+      );
+    }
+
     if (response.status >= 400 && response.status < 500) {
       throw new GuestOrderError(
         400,
@@ -186,33 +200,38 @@ async function sendGuestVerificationEmail(params: {
   }
 
   const verifyUrl = `${params.origin.replace(/\/$/, "")}/guest-orders?challenge=${encodeURIComponent(params.challengeId)}&token=${encodeURIComponent(params.rawToken)}`;
-  const connectors = new ReplitConnectors();
-  const response = await connectors.proxy("resend", "/emails", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({
-      from: fromAddress,
-      to: [params.to],
-      subject: "تأكيد بريدكِ لعرض طلب إكسير التجريبي",
-      text: `مرحباً من إكسير.\n\nلتأكيد بريدكِ الإلكتروني وعرض طلبكِ التجريبي، افتحي الرابط التالي (صالح لمدة 15 دقيقة ولمرة واحدة فقط):\n${verifyUrl}\n\nإذا لم ترسلي هذا الطلب، يمكنكِ تجاهل هذه الرسالة.`,
-      html: `<div dir="rtl" style="font-family:sans-serif;line-height:1.8;color:#2c2520">
+  try {
+    const connectors = new ReplitConnectors();
+    const response = await connectors.proxy("resend", "/emails", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        from: fromAddress,
+        to: [params.to],
+        subject: "تأكيد بريدكِ لعرض طلب إكسير التجريبي",
+        text: `مرحباً من إكسير.\n\nلتأكيد بريدكِ الإلكتروني وعرض طلبكِ التجريبي، افتحي الرابط التالي (صالح لمدة 15 دقيقة ولمرة واحدة فقط):\n${verifyUrl}\n\nإذا لم ترسلي هذا الطلب، يمكنكِ تجاهل هذه الرسالة.`,
+        html: `<div dir="rtl" style="font-family:sans-serif;line-height:1.8;color:#2c2520">
         <h2>تأكيد بريدكِ الإلكتروني — إكسير</h2>
         <p>تم تسجيل طلبكِ التجريبي بنجاح. لعرض تفاصيل الطلب وتأكيد ملكية البريد، اضغطي الرابط أدناه:</p>
         <p><a href="${verifyUrl}" style="display:inline-block;padding:12px 20px;background:#2f455c;color:#ffffff;text-decoration:none">تأكيد البريد وعرض الطلب</a></p>
         <p style="font-size:12px;color:#6e6258">الرابط صالح لمدة 15 دقيقة ويُستخدم مرة واحدة فقط. هذا طلب تجريبي بدون دفع إلكتروني.</p>
       </div>`,
-    }),
-  });
+      }),
+    });
 
-  if (!response.ok) {
-    logger.warn(
-      { status: response.status },
-      "Resend verification email delivery failed",
-    );
+    if (!response.ok) {
+      logger.warn(
+        { status: response.status },
+        "Resend verification email delivery failed",
+      );
+      return false;
+    }
+
+    return true;
+  } catch (err) {
+    logger.warn({ err }, "Resend verification email request threw an error");
     return false;
   }
-
-  return true;
 }
 
 export async function submitGuestDemoOrder(
