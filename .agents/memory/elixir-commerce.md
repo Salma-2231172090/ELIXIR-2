@@ -20,3 +20,9 @@ Account creation must remain optional at checkout. Do not change the orders sche
 **Why:** The user requested a read-only review before guest checkout work and explicitly required identity verification that does not rely on the order number.
 
 **How to apply:** Treat guest checkout as a separate approved design and database change. Keep the existing account-based order flow intact until approval, and do not introduce real payments as part of the guest flow.
+
+Guest verification emails must remain disabled until the ELIXIR domain is verified in Resend; never use Gmail or sandbox sender domains for guest verification emails. In development, guest orders target the isolated test Supabase project while production remains untouched until explicit rollout approval.
+
+**Why:** The user explicitly chose to wait for ELIXIR domain verification before sending guest emails and requested isolated testing in a separate Supabase project.
+
+**How to apply:** Keep email dispatch fail-closed unless a verified custom-domain sender is configured. When calling Supabase REST/Auth with a modern `sb_secret_...` key, pass it in the `apikey` header without `Authorization: Bearer` (only legacy `eyJ...` service-role JWTs use `Authorization: Bearer`).
