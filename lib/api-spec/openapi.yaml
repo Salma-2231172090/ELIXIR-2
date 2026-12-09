@@ -232,7 +232,7 @@ components:
       properties:
         status:
           type: string
-          enum: [verification_sent, email_delivery_pending]
+          enum: [verification_sent]
         message: { type: string }
     GuestVerificationInput:
       type: object

@@ -101,7 +101,7 @@ export const CreateGuestDemoOrderBody = zod.object({
 })
 
 export const CreateGuestDemoOrderResponse = zod.object({
-  "status": zod.enum(['verification_sent', 'email_delivery_pending']),
+  "status": zod.enum(['verification_sent']),
   "message": zod.string()
 })
 

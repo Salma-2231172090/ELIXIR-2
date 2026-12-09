@@ -11,6 +11,15 @@ import {
   type GuestOrder,
 } from "../lib/guest-orders";
 
+type GuestVerificationPayload = {
+  challengeId: string;
+  token: string;
+};
+
+type GuestVerificationWindow = Window & {
+  __ELIXIR_GUEST_VERIFY?: GuestVerificationPayload;
+};
+
 function GuestPageTitle({
   title,
   description,
@@ -42,17 +51,19 @@ export function GuestOrdersPage() {
 
   useEffect(() => {
     let alive = true;
-    const params = new URLSearchParams(window.location.search);
-    const challengeId = params.get("challenge");
-    const token = params.get("token");
+    const verificationWindow = window as GuestVerificationWindow;
+    const verification = verificationWindow.__ELIXIR_GUEST_VERIFY;
+    delete verificationWindow.__ELIXIR_GUEST_VERIFY;
 
     async function init() {
       setError("");
-      if (challengeId && token) {
+      if (verification?.challengeId && verification.token) {
         setVerifying(true);
-        window.history.replaceState({}, "", window.location.pathname);
         try {
-          const result = await verifyGuestAccess(challengeId, token);
+          const result = await verifyGuestAccess(
+            verification.challengeId,
+            verification.token,
+          );
           if (!alive) return;
           navigate(`/guest-orders/${result.orderId}`);
           return;

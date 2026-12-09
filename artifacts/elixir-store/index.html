@@ -3,6 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
+    <meta name="referrer" content="no-referrer" />
     <title>إكسير | ELIXIR</title>
     <meta name="description" content="إكسير — عناية نقية تستمد هدوءها من الطبيعة، وترافق طقسكِ اليومي." />
     <meta name="robots" content="index, follow" />
@@ -12,6 +13,33 @@
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="إكسير | ELIXIR" />
     <meta name="twitter:description" content="عناية نقية تستمد هدوءها من الطبيعة، وترافق طقسكِ اليومي." />
+    <script>
+      (() => {
+        const fragment = window.location.hash.slice(1);
+        const params = new URLSearchParams(fragment);
+        const challengeId = params.get("challenge");
+        const token = params.get("token");
+
+        const query = new URLSearchParams(window.location.search);
+        const hasLegacyQueryCredential =
+          query.has("challenge") || query.has("token");
+        const hasFragmentCredential =
+          params.has("challenge") || params.has("token");
+        if (challengeId && token) {
+          window.__ELIXIR_GUEST_VERIFY = { challengeId, token };
+        }
+        if (!hasLegacyQueryCredential && !hasFragmentCredential) return;
+
+        query.delete("challenge");
+        query.delete("token");
+        const cleanedSearch = query.toString();
+        window.history.replaceState(
+          null,
+          "",
+          `${window.location.pathname}${cleanedSearch ? `?${cleanedSearch}` : ""}`,
+        );
+      })();
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

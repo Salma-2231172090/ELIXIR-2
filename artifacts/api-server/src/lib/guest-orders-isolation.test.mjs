@@ -6,6 +6,9 @@ const SUPABASE_URL = process.env["ELIXIR_GUEST_SUPABASE_URL"]?.replace(/\/$/, ""
 const SERVICE_KEY = process.env["ELIXIR_GUEST_TEST_SUPABASE_SERVICE_ROLE_KEY"];
 const PUBLISHABLE_KEY = process.env["ELIXIR_GUEST_TEST_SUPABASE_PUBLISHABLE_KEY"];
 const API_BASE = process.env["ELIXIR_TEST_API_BASE"] ?? "http://localhost:80/api";
+const TEST_APP_ORIGIN =
+  process.env["ELIXIR_TEST_APP_ORIGIN"] ?? "https://store.example";
+const runDbIntegration = process.env["ELIXIR_RUN_GUEST_DB_INTEGRATION"] === "1";
 
 assert.ok(SUPABASE_URL, "ELIXIR_GUEST_SUPABASE_URL must be set for isolation tests");
 assert.ok(
@@ -14,6 +17,10 @@ assert.ok(
 );
 assert.ok(SERVICE_KEY, "ELIXIR_GUEST_TEST_SUPABASE_SERVICE_ROLE_KEY must be set");
 assert.ok(PUBLISHABLE_KEY, "ELIXIR_GUEST_TEST_SUPABASE_PUBLISHABLE_KEY must be set");
+
+function testDb(name, fn) {
+  test(name, { skip: !runDbIntegration }, fn);
+}
 
 function sha256Hex(value) {
   return crypto.createHash("sha256").update(value, "utf8").digest("hex");
@@ -46,7 +53,7 @@ function extractCookie(res) {
   return match ? `elixir_guest_session=${match[1]}` : null;
 }
 
-test("unauthenticated (anon) clients cannot call any guest RPC or read private tables directly", async () => {
+testDb("unauthenticated (anon) clients cannot call any guest RPC or read private tables directly", async () => {
   const rpcCases = [
     [
       "create_guest_demo_order",
@@ -124,7 +131,7 @@ test("CSRF protection blocks cross-origin POSTs and responses enforce Cache-Cont
   assert.equal(unauthGetRes.headers.get("cache-control"), "no-store");
 });
 
-test("guest A cannot view guest B orders even with exact UUID, and logout revokes session", async () => {
+testDb("guest A cannot view guest B orders even with exact UUID, and logout revokes session", async () => {
   const runId = crypto.randomBytes(4).toString("hex");
   const rawTokenA = crypto.randomBytes(32).toString("hex");
   const rawTokenB = crypto.randomBytes(32).toString("hex");
@@ -157,7 +164,7 @@ test("guest A cannot view guest B orders even with exact UUID, and logout revoke
 
   const verifyA = await fetch(`${API_BASE}/store/guest/verify`, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", origin: TEST_APP_ORIGIN },
     body: JSON.stringify({ challengeId: challengeIdA, token: rawTokenA }),
   });
   assert.equal(verifyA.status, 200);
@@ -168,7 +175,7 @@ test("guest A cannot view guest B orders even with exact UUID, and logout revoke
 
   const verifyB = await fetch(`${API_BASE}/store/guest/verify`, {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: { "content-type": "application/json", origin: TEST_APP_ORIGIN },
     body: JSON.stringify({ challengeId: challengeIdB, token: rawTokenB }),
   });
   assert.equal(verifyB.status, 200);
@@ -193,7 +200,7 @@ test("guest A cannot view guest B orders even with exact UUID, and logout revoke
   // Logout revokes Guest A's session immediately
   const logoutA = await fetch(`${API_BASE}/store/guest/logout`, {
     method: "POST",
-    headers: { cookie: cookieA },
+    headers: { cookie: cookieA, origin: TEST_APP_ORIGIN },
   });
   assert.equal(logoutA.status, 200);
 
@@ -203,7 +210,7 @@ test("guest A cannot view guest B orders even with exact UUID, and logout revoke
   assert.equal(afterLogout.status, 401);
 });
 
-test("email challenges: multiple challenges expire older one, 5 wrong attempts lock out, and replay is rejected", async () => {
+testDb("email challenges: multiple challenges expire older one, 5 wrong attempts lock out, and replay is rejected", async () => {
   const runId = crypto.randomBytes(4).toString("hex");
   const requestKey = crypto.randomUUID();
   const email = `challenge-${runId}@example.test`;
@@ -300,7 +307,7 @@ test("email challenges: multiple challenges expire older one, 5 wrong attempts l
   assert.equal(replayRedeem.data[0].verified, false, "Replaying a consumed token must fail");
 });
 
-test("concurrent requests with the same request_key never create duplicate orders", async () => {
+testDb("concurrent requests with the same request_key never create duplicate orders", async () => {
   const runId = crypto.randomBytes(4).toString("hex");
   const sharedRequestKey = crypto.randomUUID();
   const email = `concurrent-${runId}@example.test`;
@@ -337,7 +344,7 @@ test("concurrent requests with the same request_key never create duplicate order
   );
 });
 
-test("unavailable products (available = false) must be rejected when creating a guest order", async () => {
+testDb("unavailable products (available = false) must be rejected when creating a guest order", async () => {
   const runId = crypto.randomBytes(4).toString("hex");
   // Check product 1 availability via read-only REST GET
   const prodRes = await fetch(`${SUPABASE_URL}/rest/v1/products?id=eq.1&select=id,available`, {

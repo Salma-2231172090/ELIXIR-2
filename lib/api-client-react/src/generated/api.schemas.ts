@@ -103,7 +103,6 @@ export type GuestOrderSubmissionStatus = typeof GuestOrderSubmissionStatus[keyof
 
 export const GuestOrderSubmissionStatus = {
   verification_sent: 'verification_sent',
-  email_delivery_pending: 'email_delivery_pending',
 } as const;
 
 export interface GuestOrderSubmission {

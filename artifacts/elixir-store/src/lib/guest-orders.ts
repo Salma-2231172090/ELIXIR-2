@@ -59,6 +59,9 @@ export async function verifyGuestAccess(
   challengeId: string,
   token: string,
 ): Promise<GuestVerificationResult> {
+  if (typeof window !== "undefined" && window.location.protocol !== "https:") {
+    throw new Error("يتطلب التحقق اتصالاً آمناً عبر HTTPS.");
+  }
   try {
     return await apiVerifyGuestOrderAccess(
       { challengeId, token },

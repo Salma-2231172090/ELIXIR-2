@@ -17,6 +17,10 @@ import {
   revokeGuestSessionToken,
   submitGuestDemoOrder,
 } from "../lib/guest-orders";
+import {
+  isTrustedHttpsGuestMutation,
+  revokeGuestSessionBeforeClear,
+} from "../lib/guest-security";
 
 const router: IRouter = Router();
 
@@ -48,37 +52,24 @@ function checkWriteRateLimit(req: Request, res: Response): boolean {
   return true;
 }
 
-function isSecureRequest(req: Request): boolean {
-  if (process.env["NODE_ENV"] === "production") return true;
-  return req.secure || req.get("x-forwarded-proto") === "https";
-}
-
-function getRequestOrigin(req: Request): string {
-  const proto =
-    req.get("x-forwarded-proto") ?? (req.secure ? "https" : "http");
-  const host = req.get("x-forwarded-host") ?? req.get("host") ?? "localhost";
-  return `${proto}://${host}`;
-}
-
 function setGuestSessionCookie(
-  req: Request,
   res: Response,
   rawSessionToken: string,
 ): void {
   res.cookie(GUEST_SESSION_COOKIE, rawSessionToken, {
     httpOnly: true,
     sameSite: "lax",
-    secure: isSecureRequest(req),
+    secure: true,
     path: GUEST_COOKIE_PATH,
     maxAge: GUEST_SESSION_MAX_AGE_MS,
   });
 }
 
-function clearGuestSessionCookie(req: Request, res: Response): void {
+function clearGuestSessionCookie(res: Response): void {
   res.clearCookie(GUEST_SESSION_COOKIE, {
     httpOnly: true,
     sameSite: "lax",
-    secure: isSecureRequest(req),
+    secure: true,
     path: GUEST_COOKIE_PATH,
   });
 }
@@ -89,55 +80,22 @@ function readGuestSessionCookie(req: Request): string | null {
   return typeof value === "string" && value.length >= 32 ? value : null;
 }
 
-function getExpectedHost(req: Request): string {
-  return (req.get("x-forwarded-host") ?? req.get("host") ?? "")
-    .split(",")[0]
-    .trim()
-    .toLowerCase();
-}
-
 function requireSameOrigin(req: Request, res: Response): boolean {
-  const fetchSite = req.get("sec-fetch-site")?.trim().toLowerCase();
-  if (fetchSite && fetchSite !== "same-origin" && fetchSite !== "none") {
-    res.status(403).json({ error: "طلب غير مصرح به من مصدر خارجي." });
+  const trusted = isTrustedHttpsGuestMutation({
+    origin: req.get("origin"),
+    referer: req.get("referer"),
+    secFetchSite: req.get("sec-fetch-site"),
+  });
+  if (!trusted) {
+    res.status(403).json({ error: "تعذّر التحقق من مصدر الطلب." });
     return false;
   }
-
-  const expectedHost = getExpectedHost(req);
-  const originHeader = req.get("origin")?.trim();
-  if (originHeader) {
-    try {
-      const originHost = new URL(originHeader).host.toLowerCase();
-      if (!expectedHost || originHost !== expectedHost) {
-        res.status(403).json({ error: "طلب غير مصرح به من مصدر خارجي." });
-        return false;
-      }
-    } catch {
-      res.status(403).json({ error: "طلب غير مصرح به من مصدر خارجي." });
-      return false;
-    }
-    return true;
-  }
-
-  const refererHeader = req.get("referer")?.trim();
-  if (refererHeader) {
-    try {
-      const refererHost = new URL(refererHeader).host.toLowerCase();
-      if (!expectedHost || refererHost !== expectedHost) {
-        res.status(403).json({ error: "طلب غير مصرح به من مصدر خارجي." });
-        return false;
-      }
-    } catch {
-      res.status(403).json({ error: "طلب غير مصرح به من مصدر خارجي." });
-      return false;
-    }
-  }
-
   return true;
 }
 
 router.use("/store/guest", (_req, res, next) => {
   res.setHeader("Cache-Control", "no-store");
+  res.setHeader("Referrer-Policy", "no-referrer");
   next();
 });
 
@@ -146,7 +104,13 @@ function handleGuestError(req: Request, res: Response, err: unknown): void {
     res.status(err.status).json({ error: err.message });
     return;
   }
-  req.log.error({ err }, "Unexpected guest order error");
+  req.log.error(
+    {
+      errorName: err instanceof Error ? err.name : "UnknownError",
+      status: err instanceof GuestOrderError ? err.status : 503,
+    },
+    "Unexpected guest order error",
+  );
   res.status(503).json({ error: "تعذّر إتمام العملية حالياً. حاولي لاحقاً." });
 }
 
@@ -163,10 +127,7 @@ router.post("/store/guest/orders", async (req, res): Promise<void> => {
   }
 
   try {
-    const result = await submitGuestDemoOrder(
-      parsed.data,
-      getRequestOrigin(req),
-    );
+    const result = await submitGuestDemoOrder(parsed.data);
     res.status(202).json(CreateGuestDemoOrderResponse.parse(result));
   } catch (err) {
     handleGuestError(req, res, err);
@@ -195,7 +156,7 @@ router.post("/store/guest/verify", async (req, res): Promise<void> => {
       return;
     }
 
-    setGuestSessionCookie(req, res, result.rawSessionToken);
+    setGuestSessionCookie(res, result.rawSessionToken);
     res.json(
       VerifyGuestOrderAccessResponse.parse({
         verified: true,
@@ -219,7 +180,7 @@ router.get("/store/guest/orders", async (req, res): Promise<void> => {
   try {
     const result = await fetchGuestOrders(sessionToken);
     if (!result.sessionValid) {
-      clearGuestSessionCookie(req, res);
+      clearGuestSessionCookie(res);
       res
         .status(401)
         .json({ error: "انتهت جلسة الضيف أو أُلغيت. أعيدي التحقق عبر بريدكِ." });
@@ -250,7 +211,7 @@ router.get("/store/guest/orders/:id", async (req, res): Promise<void> => {
   try {
     const result = await fetchGuestOrder(sessionToken, params.data.id);
     if (!result.sessionValid) {
-      clearGuestSessionCookie(req, res);
+      clearGuestSessionCookie(res);
       res
         .status(401)
         .json({ error: "انتهت جلسة الضيف أو أُلغيت. أعيدي التحقق عبر بريدكِ." });
@@ -273,14 +234,32 @@ router.get("/store/guest/orders/:id", async (req, res): Promise<void> => {
 router.post("/store/guest/logout", async (req, res): Promise<void> => {
   if (!requireSameOrigin(req, res)) return;
   const sessionToken = readGuestSessionCookie(req);
-  clearGuestSessionCookie(req, res);
+  if (!sessionToken) {
+    clearGuestSessionCookie(res);
+    res.status(401).json({ error: "لا توجد جلسة ضيف نشطة لإنهائها." });
+    return;
+  }
 
-  if (sessionToken) {
-    try {
-      await revokeGuestSessionToken(sessionToken);
-    } catch (err) {
-      req.log.warn({ err }, "Failed to revoke guest session on logout");
+  try {
+    const revoked = await revokeGuestSessionBeforeClear(
+      sessionToken,
+      revokeGuestSessionToken,
+      () => clearGuestSessionCookie(res),
+    );
+    if (!revoked) {
+      clearGuestSessionCookie(res);
+      res.status(401).json({ error: "انتهت جلسة الضيف أو أُلغيت مسبقاً." });
+      return;
     }
+  } catch {
+    req.log.warn(
+      { operation: "revoke_guest_session" },
+      "Guest session revocation failed",
+    );
+    res
+      .status(503)
+      .json({ error: "تعذّر إنهاء الجلسة الآن. أعيدي المحاولة بعد قليل." });
+    return;
   }
 
   res.json(

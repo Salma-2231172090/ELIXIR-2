@@ -4,20 +4,19 @@ import cors from "cors";
 import pinoHttp from "pino-http";
 import router from "./routes";
 import { logger } from "./lib/logger";
+import { guestRequestLogProjection } from "./lib/guest-security";
 
 const app: Express = express();
-app.set("trust proxy", 1);
+// Ignore forwarded headers from untrusted request sources. Public origins and
+// secure-cookie behavior are configured explicitly by the application.
+app.set("trust proxy", false);
 
 app.use(
   pinoHttp({
     logger,
     serializers: {
       req(req) {
-        return {
-          id: req.id,
-          method: req.method,
-          url: req.url?.split("?")[0],
-        };
+        return guestRequestLogProjection(req);
       },
       res(res) {
         return {

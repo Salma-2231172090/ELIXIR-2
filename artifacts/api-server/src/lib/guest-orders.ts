@@ -1,6 +1,10 @@
 import crypto from "node:crypto";
 import { ReplitConnectors } from "@replit/connectors-sdk";
 import { logger } from "./logger";
+import {
+  getTrustedGuestPublicOrigin,
+  GUEST_VERIFICATION_RETRY_MESSAGE,
+} from "./guest-security";
 
 const FREE_OR_SANDBOX_DOMAINS = new Set([
   "gmail.com",
@@ -193,20 +197,16 @@ async function sendGuestVerificationEmail(params: {
   challengeId: string;
   rawToken: string;
   origin: string;
+  fromAddress: string;
 }): Promise<boolean> {
-  const fromAddress = getVerifiedSenderAddress();
-  if (!fromAddress) {
-    return false;
-  }
-
-  const verifyUrl = `${params.origin.replace(/\/$/, "")}/guest-orders?challenge=${encodeURIComponent(params.challengeId)}&token=${encodeURIComponent(params.rawToken)}`;
+  const verifyUrl = `${params.origin.replace(/\/$/, "")}/guest-orders#challenge=${encodeURIComponent(params.challengeId)}&token=${encodeURIComponent(params.rawToken)}`;
   try {
     const connectors = new ReplitConnectors();
     const response = await connectors.proxy("resend", "/emails", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        from: fromAddress,
+        from: params.fromAddress,
         to: [params.to],
         subject: "تأكيد بريدكِ لعرض طلب إكسير التجريبي",
         text: `مرحباً من إكسير.\n\nلتأكيد بريدكِ الإلكتروني وعرض طلبكِ التجريبي، افتحي الرابط التالي (صالح لمدة 15 دقيقة ولمرة واحدة فقط):\n${verifyUrl}\n\nإذا لم ترسلي هذا الطلب، يمكنكِ تجاهل هذه الرسالة.`,
@@ -228,8 +228,8 @@ async function sendGuestVerificationEmail(params: {
     }
 
     return true;
-  } catch (err) {
-    logger.warn({ err }, "Resend verification email request threw an error");
+  } catch {
+    logger.warn("Resend verification email request failed");
     return false;
   }
 }
@@ -244,11 +244,19 @@ export async function submitGuestDemoOrder(
     notes?: string;
     items: Array<{ productId: number; quantity: number }>;
   },
-  origin: string,
 ): Promise<{
-  status: "verification_sent" | "email_delivery_pending";
+  status: "verification_sent";
   message: string;
 }> {
+  const fromAddress = getVerifiedSenderAddress();
+  const origin = getTrustedGuestPublicOrigin();
+  if (!fromAddress || !origin) {
+    throw new GuestOrderError(
+      503,
+      "إرسال رسائل التحقق غير مهيأ بعد. لم يُسجل الطلب؛ أعيدي المحاولة بعد ضبط نطاق مرسل موثّق وعنوان المتجر الآمن.",
+    );
+  }
+
   const rawToken = generateHighEntropyToken();
   const tokenHash = sha256Hex(rawToken);
 
@@ -282,20 +290,17 @@ export async function submitGuestDemoOrder(
     challengeId: created.challenge_id,
     rawToken,
     origin,
+    fromAddress,
   });
 
-  if (emailSent) {
-    return {
-      status: "verification_sent",
-      message:
-        "تم تسجيل طلبكِ التجريبي. إذا كان البريد الإلكتروني صالحاً، أرسلنا رابط تحقق لمرة واحدة لعرض تفاصيل الطلب.",
-    };
+  if (!emailSent) {
+    throw new GuestOrderError(503, GUEST_VERIFICATION_RETRY_MESSAGE);
   }
 
   return {
-    status: "email_delivery_pending",
+    status: "verification_sent",
     message:
-      "تم تسجيل طلبكِ التجريبي بأمان بانتظار التحقق من البريد الإلكتروني. إرسال رسائل التحقق متوقف مؤقتاً حتى توثيق نطاق إكسير.",
+      "تم تسجيل طلبكِ التجريبي وقَبِل مزود البريد إرسال رابط تحقق لمرة واحدة. افتحي الرابط لعرض تفاصيل الطلب.",
   };
 }
 
