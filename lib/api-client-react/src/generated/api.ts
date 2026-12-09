@@ -25,6 +25,12 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  GuestOrder,
+  GuestOrderInput,
+  GuestOrderList,
+  GuestOrderSubmission,
+  GuestVerificationInput,
+  GuestVerificationResult,
   HealthStatus,
   StoreCart,
   StoreCartInput,
@@ -317,6 +323,428 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
         TContext
       > => {
       return useMutation(getSubscribeStoreNewsletterMutationOptions(options), queryClient);
+    }
+
+export const getCreateGuestDemoOrderUrl = () => {
+
+
+
+
+  return `/api/store/guest/orders`
+}
+
+export const createGuestDemoOrder = async (guestOrderInput: GuestOrderInput, options?: Parameters<typeof customFetch>[1]): Promise<GuestOrderSubmission> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<GuestOrderSubmission>(getCreateGuestDemoOrderUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(guestOrderInput)
+  }
+);}
+
+
+
+
+
+export const getCreateGuestDemoOrderMutationKey = () => ['createGuestDemoOrder'] as const;
+
+export const getCreateGuestDemoOrderMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createGuestDemoOrder>>, TError,CreateGuestDemoOrderMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createGuestDemoOrder>>, TError,CreateGuestDemoOrderMutationVariables, TContext> => {
+
+const mutationKey = getCreateGuestDemoOrderMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createGuestDemoOrder>>, CreateGuestDemoOrderMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createGuestDemoOrder(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateGuestDemoOrderMutationResult = NonNullable<Awaited<ReturnType<typeof createGuestDemoOrder>>>
+    export type CreateGuestDemoOrderMutationBody = BodyType<GuestOrderInput>
+    export type CreateGuestDemoOrderMutationError = ErrorType<unknown>
+    export type CreateGuestDemoOrderMutationVariables = {data: BodyType<GuestOrderInput>}
+
+    export const useCreateGuestDemoOrder = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createGuestDemoOrder>>, TError,CreateGuestDemoOrderMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createGuestDemoOrder>>,
+        TError,
+        CreateGuestDemoOrderMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateGuestDemoOrderMutationOptions(options), queryClient);
+    }
+
+export const getListGuestOrdersUrl = () => {
+
+
+
+
+  return `/api/store/guest/orders`
+}
+
+export const listGuestOrders = async ( options?: Parameters<typeof customFetch>[1]): Promise<GuestOrderList> => {
+
+  return customFetch<GuestOrderList>(getListGuestOrdersUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListGuestOrdersQueryKey = () => {
+    return [
+    `/api/store/guest/orders`
+    ] as const;
+    }
+
+
+export const getListGuestOrdersQueryOptions = <TData = Awaited<ReturnType<typeof listGuestOrders>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listGuestOrders>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListGuestOrdersQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listGuestOrders>>> = ({ signal }) => listGuestOrders({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listGuestOrders>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListGuestOrdersQueryResult = NonNullable<Awaited<ReturnType<typeof listGuestOrders>>>
+export type ListGuestOrdersQueryError = ErrorType<unknown>
+
+
+export function useListGuestOrders<TData = Awaited<ReturnType<typeof listGuestOrders>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listGuestOrders>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listGuestOrders>>,
+          TError,
+          Awaited<ReturnType<typeof listGuestOrders>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListGuestOrders<TData = Awaited<ReturnType<typeof listGuestOrders>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listGuestOrders>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listGuestOrders>>,
+          TError,
+          Awaited<ReturnType<typeof listGuestOrders>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListGuestOrders<TData = Awaited<ReturnType<typeof listGuestOrders>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listGuestOrders>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useListGuestOrders<TData = Awaited<ReturnType<typeof listGuestOrders>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listGuestOrders>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListGuestOrdersQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetGuestOrderUrl = (id: string,) => {
+
+
+
+
+  return `/api/store/guest/orders/${id}`
+}
+
+export const getGuestOrder = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<GuestOrder> => {
+
+  return customFetch<GuestOrder>(getGetGuestOrderUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetGuestOrderQueryKey = (id: string,) => {
+    return [
+    `/api/store/guest/orders/${id}`
+    ] as const;
+    }
+
+
+export const getGetGuestOrderQueryOptions = <TData = Awaited<ReturnType<typeof getGuestOrder>>, TError = ErrorType<unknown>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGuestOrder>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetGuestOrderQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getGuestOrder>>> = ({ signal }) => getGuestOrder(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getGuestOrder>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetGuestOrderQueryResult = NonNullable<Awaited<ReturnType<typeof getGuestOrder>>>
+export type GetGuestOrderQueryError = ErrorType<unknown>
+
+
+export function useGetGuestOrder<TData = Awaited<ReturnType<typeof getGuestOrder>>, TError = ErrorType<unknown>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGuestOrder>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getGuestOrder>>,
+          TError,
+          Awaited<ReturnType<typeof getGuestOrder>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetGuestOrder<TData = Awaited<ReturnType<typeof getGuestOrder>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGuestOrder>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getGuestOrder>>,
+          TError,
+          Awaited<ReturnType<typeof getGuestOrder>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetGuestOrder<TData = Awaited<ReturnType<typeof getGuestOrder>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGuestOrder>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+
+export function useGetGuestOrder<TData = Awaited<ReturnType<typeof getGuestOrder>>, TError = ErrorType<unknown>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getGuestOrder>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetGuestOrderQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getVerifyGuestOrderAccessUrl = () => {
+
+
+
+
+  return `/api/store/guest/verify`
+}
+
+export const verifyGuestOrderAccess = async (guestVerificationInput: GuestVerificationInput, options?: Parameters<typeof customFetch>[1]): Promise<GuestVerificationResult> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return customFetch<GuestVerificationResult>(getVerifyGuestOrderAccessUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(guestVerificationInput)
+  }
+);}
+
+
+
+
+
+export const getVerifyGuestOrderAccessMutationKey = () => ['verifyGuestOrderAccess'] as const;
+
+export const getVerifyGuestOrderAccessMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyGuestOrderAccess>>, TError,VerifyGuestOrderAccessMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof verifyGuestOrderAccess>>, TError,VerifyGuestOrderAccessMutationVariables, TContext> => {
+
+const mutationKey = getVerifyGuestOrderAccessMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof verifyGuestOrderAccess>>, VerifyGuestOrderAccessMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  verifyGuestOrderAccess(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type VerifyGuestOrderAccessMutationResult = NonNullable<Awaited<ReturnType<typeof verifyGuestOrderAccess>>>
+    export type VerifyGuestOrderAccessMutationBody = BodyType<GuestVerificationInput>
+    export type VerifyGuestOrderAccessMutationError = ErrorType<unknown>
+    export type VerifyGuestOrderAccessMutationVariables = {data: BodyType<GuestVerificationInput>}
+
+    export const useVerifyGuestOrderAccess = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof verifyGuestOrderAccess>>, TError,VerifyGuestOrderAccessMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof verifyGuestOrderAccess>>,
+        TError,
+        VerifyGuestOrderAccessMutationVariables,
+        TContext
+      > => {
+      return useMutation(getVerifyGuestOrderAccessMutationOptions(options), queryClient);
+    }
+
+export const getLogoutGuestSessionUrl = () => {
+
+
+
+
+  return `/api/store/guest/logout`
+}
+
+export const logoutGuestSession = async ( options?: Parameters<typeof customFetch>[1]): Promise<StoreMessage> => {
+
+  return customFetch<StoreMessage>(getLogoutGuestSessionUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getLogoutGuestSessionMutationKey = () => ['logoutGuestSession'] as const;
+
+export const getLogoutGuestSessionMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logoutGuestSession>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof logoutGuestSession>>, TError,void, TContext> => {
+
+const mutationKey = getLogoutGuestSessionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof logoutGuestSession>>, void> = () => {
+
+
+          return  logoutGuestSession(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LogoutGuestSessionMutationResult = NonNullable<Awaited<ReturnType<typeof logoutGuestSession>>>
+
+    export type LogoutGuestSessionMutationError = ErrorType<unknown>
+
+
+    export const useLogoutGuestSession = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logoutGuestSession>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof logoutGuestSession>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getLogoutGuestSessionMutationOptions(options), queryClient);
     }
 
 export const getHealthCheckUrl = () => {

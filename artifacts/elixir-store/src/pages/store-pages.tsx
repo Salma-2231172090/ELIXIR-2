@@ -3,7 +3,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Link, useLocation, useParams } from "wouter";
-import { ArrowRight, ArrowUpLeft, Check, ChevronDown, Heart, Minus, Plus, ShoppingBag, Trash2, UserRound } from "lucide-react";
+import { ArrowRight, ArrowUpLeft, Check, ChevronDown, Heart, MailCheck, Minus, Plus, ShoppingBag, Trash2, UserRound } from "lucide-react";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -11,6 +11,7 @@ import { supabase } from "../lib/supabase";
 import { useAuth } from "../lib/auth-context";
 import { formatKwd, productImageUrl, useStoreCart, useStoreProducts, type StoreProduct } from "../lib/store-context";
 import { createDemoOrder, loadMyOrder, loadMyOrders, type DemoOrder } from "../lib/orders";
+import { submitGuestOrder, type GuestOrderSubmission } from "../lib/guest-orders";
 import { CatalogGrid, PageIntro } from "../components/storefront";
 import { bagTotal } from "../shopping-bag";
 
@@ -19,6 +20,10 @@ const checkoutSchema = z.object({
   phone: z.string().trim().min(7, "أدخلي رقم هاتف صحيحاً.").max(32, "رقم الهاتف طويل جداً."),
   deliveryAddress: z.string().trim().min(5, "أدخلي عنوان التوصيل.").max(500, "العنوان طويل جداً."),
   notes: z.string().max(1000, "الملاحظات طويلة جداً."),
+});
+
+const guestCheckoutSchema = checkoutSchema.extend({
+  customerEmail: z.string().trim().email("أدخلي بريداً إلكترونياً صحيحاً.").max(254, "البريد الإلكتروني طويل جداً."),
 });
 
 const accountFormShape = z.object({
@@ -105,12 +110,19 @@ export function CheckoutPage() {
   const { lines, clearBag } = useStoreCart();
   const { data: products = [], isLoading: productsLoading, isError: productsError, refetch } = useStoreProducts();
   const [, navigate] = useLocation();
+  const [checkoutPath, setCheckoutPath] = useState<"choose" | "guest">("choose");
+  const [guestSubmission, setGuestSubmission] = useState<GuestOrderSubmission | null>(null);
+  const [guestRequestKey, setGuestRequestKey] = useState(() => crypto.randomUUID());
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const total = bagTotal(lines, products);
   const form = useForm<z.infer<typeof checkoutSchema>>({
     resolver: zodResolver(checkoutSchema),
     defaultValues: { customerName: "", phone: "", deliveryAddress: "", notes: "" },
+  });
+  const guestForm = useForm<z.infer<typeof guestCheckoutSchema>>({
+    resolver: zodResolver(guestCheckoutSchema),
+    defaultValues: { customerName: "", customerEmail: "", phone: "", deliveryAddress: "", notes: "" },
   });
   useEffect(() => {
     const name = user?.user_metadata?.full_name;
@@ -134,12 +146,81 @@ export function CheckoutPage() {
     catch (err) { setError(err instanceof Error ? err.message : "تعذّر إرسال الطلب. حاولي مرة أخرى."); }
     finally { setPending(false); }
   });
+  const submitGuest = guestForm.handleSubmit(async (values) => {
+    setError("");
+    if (user || !lines.length || pending) return;
+    setPending(true);
+    try {
+      const result = await submitGuestOrder({
+        requestKey: guestRequestKey,
+        customerName: values.customerName,
+        customerEmail: values.customerEmail,
+        phone: values.phone,
+        deliveryAddress: values.deliveryAddress,
+        notes: values.notes,
+        lines,
+      });
+      clearBag();
+      setGuestSubmission(result);
+      setGuestRequestKey(crypto.randomUUID());
+    }
+    catch (err) { setError(err instanceof Error ? err.message : "تعذّر إرسال طلب الضيف. حاولي مرة أخرى."); }
+    finally { setPending(false); }
+  });
   if (loading) return <section className="sx-page"><div className="sx-detail-skeleton"/></section>;
-  if (!user) return <section className="sx-page"><PageTitle title="إتمام الطلب" description="سجلي الدخول لإرسال طلب تجريبي."/><div className="sx-state"><UserRound/><h1>سجّلي الدخول للمتابعة</h1><p>تحتاجين إلى حساب لإرسال طلبكِ التجريبي وحفظه في سجل طلباتكِ.</p><Link href="/account" className="sx-button" data-testid="link-checkout-account">الدخول إلى حسابي</Link></div></section>;
+  if (guestSubmission) return <section className="sx-page sx-order-detail">
+    <PageTitle title="تم تسجيل طلب الضيف" description="تأكيد تسجيل طلب إكسير التجريبي للضيف." />
+    <div className="sx-order-success sx-guest-confirmation" data-testid="card-guest-confirmation">
+      <div className="sx-success-mark"><MailCheck/></div>
+      <span className="sx-eyebrow">طلب ضيف تجريبي · بانتظار التحقق من البريد</span>
+      <h1>تم تسجيل طلبكِ</h1>
+      <p data-testid="status-guest-submission">{guestSubmission.message}</p>
+      <p>لحماية خصوصيتكِ، لن تُعرض تفاصيل الطلب إلا بعد تأكيد ملكية البريد الإلكتروني. لا يوجد دفع إلكتروني أو خصم للمخزون.</p>
+      <div className="sx-state-actions">
+        <Link href="/guest-orders" className="sx-button" data-testid="link-guest-orders-after-submit">طلبات الضيوف <ArrowUpLeft size={16}/></Link>
+        <Link href="/products" className="sx-text-button" data-testid="link-guest-continue-shopping">العودة إلى المجموعة</Link>
+      </div>
+    </div>
+  </section>;
   if (!lines.length) return <section className="sx-page"><div className="sx-state"><ShoppingBag/><h1>سلتكِ فارغة</h1><Link href="/products" className="sx-button" data-testid="link-checkout-shop">اكتشفي المجموعة</Link></div></section>;
   if (productsLoading) return <section className="sx-page"><PageIntro eyebrow="الخطوة الأخيرة" title="تفاصيل التوصيل" description="جارٍ تحديث الأسعار."/><div className="sx-detail-skeleton"/></section>;
   if (productsError) return <section className="sx-page"><PageIntro eyebrow="الخطوة الأخيرة" title="تعذّر تحديث الطلب" description="لم نتمكن من قراءة أسعار المجموعة."/><div className="sx-state sx-error" role="alert"><button className="sx-button" onClick={() => void refetch()} data-testid="button-retry-checkout-products">إعادة المحاولة</button></div></section>;
   if (lines.some(line => !products.some(product => product.id === line.productId))) return <section className="sx-page"><PageIntro eyebrow="الخطوة الأخيرة" title="راجعي سلتكِ" description="تغيرت المجموعة منذ آخر زيارة."/><div className="sx-state" role="alert"><p>أزيلي المنتج غير المتاح من السلة ثم حاولي مجدداً.</p><Link href="/cart" className="sx-button" data-testid="link-checkout-review-cart">مراجعة السلة</Link></div></section>;
+  if (!user && checkoutPath === "choose") return <section className="sx-page sx-checkout">
+    <PageTitle title="إتمام الطلب" description="اختاري بين الدخول إلى حسابكِ أو المتابعة كضيفة لإرسال طلب تجريبي."/>
+    <PageIntro eyebrow="الخطوة الأخيرة" title="كيف تفضّلين المتابعة؟" description="طلب تجريبي آمن — لا يوجد دفع إلكتروني أو خصم للمخزون."/>
+    <div className="sx-checkout-choices" data-testid="section-checkout-choices">
+      <article className="sx-choice-card">
+        <UserRound size={22}/>
+        <span className="sx-eyebrow">مسار الحساب</span>
+        <h2>تسجيل الدخول أو إنشاء حساب</h2>
+        <p>احفظي طلباتكِ التجريبية في سجل حسابكِ وتابعيها في أي وقت.</p>
+        <Link href="/account" className="sx-button" data-testid="link-checkout-account">الدخول إلى حسابي <ArrowUpLeft size={16}/></Link>
+      </article>
+      <article className="sx-choice-card">
+        <MailCheck size={22}/>
+        <span className="sx-eyebrow">بدون حساب</span>
+        <h2>المتابعة كضيفة</h2>
+        <p>أرسلي طلبكِ التجريبي بلا حساب. تُعرض تفاصيل الطلب فقط بعد تأكيد ملكية بريدكِ الإلكتروني.</p>
+        <button type="button" className="sx-button" onClick={() => { setError(""); setCheckoutPath("guest"); }} data-testid="button-checkout-guest">متابعة كضيفة <ArrowUpLeft size={16}/></button>
+      </article>
+    </div>
+  </section>;
+  if (!user) return <section className="sx-page sx-checkout">
+    <PageTitle title="طلب كضيفة" description="أرسلي طلب إكسير التجريبي كضيفة بدون حساب."/>
+    <button type="button" className="sx-back-link" onClick={() => { setError(""); setCheckoutPath("choose"); }} data-testid="button-back-checkout-choices"><ArrowRight size={16}/> تغيير طريقة المتابعة</button>
+    <PageIntro eyebrow="طلب كضيفة · بدون حساب" title="تفاصيل التوصيل" description="طلب تجريبي آمن — لن تُعرض تفاصيل الطلب إلا بعد تأكيد البريد الإلكتروني، ولا يوجد دفع إلكتروني."/>
+    <Form {...guestForm}><form className="sx-checkout-form" onSubmit={submitGuest}><div className="sx-form-fields">
+      <FormField control={guestForm.control} name="customerName" render={({ field }) => <FormItem><FormLabel>الاسم الكامل</FormLabel><FormControl><Input autoComplete="name" data-testid="input-guest-name" {...field} /></FormControl><FormMessage /></FormItem>} />
+      <FormField control={guestForm.control} name="customerEmail" render={({ field }) => <FormItem><FormLabel>البريد الإلكتروني <span>للتحقق وعرض الطلب</span></FormLabel><FormControl><Input type="email" autoComplete="email" data-testid="input-guest-email" {...field} /></FormControl><FormMessage /></FormItem>} />
+      <FormField control={guestForm.control} name="phone" render={({ field }) => <FormItem className="sx-field-wide"><FormLabel>رقم الهاتف</FormLabel><FormControl><Input type="tel" autoComplete="tel" data-testid="input-guest-phone" {...field} /></FormControl><FormMessage /></FormItem>} />
+      <FormField control={guestForm.control} name="deliveryAddress" render={({ field }) => <FormItem className="sx-field-wide"><FormLabel>عنوان التوصيل</FormLabel><FormControl><Textarea rows={3} autoComplete="street-address" data-testid="input-guest-delivery-address" {...field} /></FormControl><FormMessage /></FormItem>} />
+      <FormField control={guestForm.control} name="notes" render={({ field }) => <FormItem className="sx-field-wide"><FormLabel>ملاحظات <span>اختياري</span></FormLabel><FormControl><Textarea rows={2} data-testid="input-guest-order-notes" {...field} /></FormControl><FormMessage /></FormItem>} />
+    </div>
+      <aside className="sx-order-summary"><span className="sx-eyebrow">ملخص طلب الضيف</span><h2>{lines.reduce((n,line)=>n+line.quantity,0)} منتجات</h2>{lines.map(line => {const item=products.find(p=>p.id===line.productId); return item ? <div className="sx-checkout-item" key={line.productId}><span>{item.name} <small>× {line.quantity}</small></span><b>{formatKwd(item.price*line.quantity)}</b></div>:null})}<hr/><div className="sx-summary-total"><span>المجموع بالدينار الكويتي</span><b>{formatKwd(total)}</b></div><p>سيُسجل هذا الطلب كطلب ضيف تجريبي فقط. تُحسب الأسعار من الخادم ولا يوجد دفع إلكتروني.</p>{error && <p className="sx-inline-alert" role="alert" data-testid="status-guest-checkout-error">{error}</p>}<button className="sx-button" type="submit" disabled={pending} data-testid="button-submit-guest-order">{pending ? "جارٍ تسجيل الطلب…" : "إرسال الطلب التجريبي كضيفة"} <Check size={16}/></button></aside>
+    </form>
+    </Form>
+  </section>;
   return <section className="sx-page sx-checkout"><PageTitle title="إرسال الطلب" description="أرسلي طلب إكسير التجريبي."/><PageIntro eyebrow="الخطوة الأخيرة" title="تفاصيل التوصيل" description="طلب تجريبي آمن — لا يوجد دفع إلكتروني أو خصم للمخزون."/>
     <Form {...form}><form className="sx-checkout-form" onSubmit={submit}><div className="sx-form-fields">
       <FormField control={form.control} name="customerName" render={({ field }) => <FormItem><FormLabel>الاسم الكامل</FormLabel><FormControl><Input autoComplete="name" data-testid="input-customer-name" {...field} /></FormControl><FormMessage /></FormItem>} />

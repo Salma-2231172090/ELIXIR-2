@@ -15,6 +15,10 @@ import {
   ProductsPage,
 } from './pages/store-pages';
 import {
+  GuestOrderDetailPage,
+  GuestOrdersPage,
+} from './pages/guest-orders-pages';
+import {
   Route,
   Switch,
   useLocation,
@@ -35,6 +39,8 @@ function Router() {
           <Route path="/checkout" component={CheckoutPage} />
           <Route path="/account" component={AccountPage} />
           <Route path="/orders/:id" component={OrderDetailPage} />
+          <Route path="/guest-orders" component={GuestOrdersPage} />
+          <Route path="/guest-orders/:id" component={GuestOrderDetailPage} />
           <Route component={NotFound} />
         </Switch>
       </RoutedErrorBoundary>

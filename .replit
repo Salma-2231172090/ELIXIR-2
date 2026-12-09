@@ -27,3 +27,7 @@ channel = "stable-25_05"
 [userenv.shared]
 VITE_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_em4fvpjSSItqPIDi5Y1D0w_PKU_FwLr"
 VITE_SUPABASE_URL = "https://mkzemslipcyhjlkahooo.supabase.co"
+
+[userenv.development]
+ELIXIR_GUEST_SUPABASE_URL = "https://uyzwbtybujpinktvvjle.supabase.co"
+ELIXIR_GUEST_TEST_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_1KlMOtqpRMV_2WEwHvndkw_crOEsf79"

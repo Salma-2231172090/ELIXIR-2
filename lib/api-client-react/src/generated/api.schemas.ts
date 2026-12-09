@@ -60,6 +60,116 @@ export interface StoreMessage {
   message: string;
 }
 
+export interface GuestOrderItemInput {
+  /** @minimum 1 */
+  productId: number;
+  /**
+     * @minimum 1
+     * @maximum 10
+     */
+  quantity: number;
+}
+
+export interface GuestOrderInput {
+  requestKey: string;
+  /**
+     * @minLength 2
+     * @maxLength 100
+     */
+  customerName: string;
+  /** @maxLength 254 */
+  customerEmail: string;
+  /**
+     * @minLength 7
+     * @maxLength 32
+     */
+  phone: string;
+  /**
+     * @minLength 5
+     * @maxLength 500
+     */
+  deliveryAddress: string;
+  /** @maxLength 1000 */
+  notes?: string;
+  /**
+     * @minItems 1
+     * @maxItems 6
+     */
+  items: GuestOrderItemInput[];
+}
+
+export type GuestOrderSubmissionStatus = typeof GuestOrderSubmissionStatus[keyof typeof GuestOrderSubmissionStatus];
+
+
+export const GuestOrderSubmissionStatus = {
+  verification_sent: 'verification_sent',
+  email_delivery_pending: 'email_delivery_pending',
+} as const;
+
+export interface GuestOrderSubmission {
+  status: GuestOrderSubmissionStatus;
+  message: string;
+}
+
+export interface GuestVerificationInput {
+  challengeId: string;
+  /**
+     * @minLength 32
+     * @maxLength 128
+     */
+  token: string;
+}
+
+export interface GuestVerificationResult {
+  verified: boolean;
+  orderId: string;
+}
+
+export interface GuestOrderItem {
+  id: string;
+  product_id: number;
+  product_name_ar: string;
+  image_path: string;
+  unit_price: number;
+  quantity: number;
+  line_total: number;
+}
+
+export type GuestOrderStatus = typeof GuestOrderStatus[keyof typeof GuestOrderStatus];
+
+
+export const GuestOrderStatus = {
+  demo_submitted: 'demo_submitted',
+} as const;
+
+export type GuestOrderCurrency = typeof GuestOrderCurrency[keyof typeof GuestOrderCurrency];
+
+
+export const GuestOrderCurrency = {
+  KWD: 'KWD',
+} as const;
+
+export interface GuestOrder {
+  id: string;
+  status: GuestOrderStatus;
+  currency: GuestOrderCurrency;
+  subtotal: number;
+  shipping_total: number;
+  total: number;
+  customer_name: string;
+  customer_email: string;
+  phone: string;
+  delivery_address: string;
+  /** @nullable */
+  notes: string | null;
+  created_at: string;
+  order_items: GuestOrderItem[];
+}
+
+export interface GuestOrderList {
+  orders: GuestOrder[];
+}
+
 export interface HealthStatus {
   status: string;
 }

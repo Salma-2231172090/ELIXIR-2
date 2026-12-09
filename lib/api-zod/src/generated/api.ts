@@ -67,6 +67,122 @@ export const SubscribeStoreNewsletterResponse = zod.object({
 })
 
 
+export const createGuestDemoOrderBodyCustomerNameMin = 2;
+export const createGuestDemoOrderBodyCustomerNameMax = 100;
+
+export const createGuestDemoOrderBodyCustomerEmailMax = 254;
+
+export const createGuestDemoOrderBodyPhoneMin = 7;
+export const createGuestDemoOrderBodyPhoneMax = 32;
+
+export const createGuestDemoOrderBodyDeliveryAddressMin = 5;
+export const createGuestDemoOrderBodyDeliveryAddressMax = 500;
+
+export const createGuestDemoOrderBodyNotesMax = 1000;
+
+
+export const createGuestDemoOrderBodyItemsItemQuantityMax = 10;
+
+export const createGuestDemoOrderBodyItemsMax = 6;
+
+
+
+export const CreateGuestDemoOrderBody = zod.object({
+  "requestKey": zod.uuid(),
+  "customerName": zod.string().min(createGuestDemoOrderBodyCustomerNameMin).max(createGuestDemoOrderBodyCustomerNameMax),
+  "customerEmail": zod.email().max(createGuestDemoOrderBodyCustomerEmailMax),
+  "phone": zod.string().min(createGuestDemoOrderBodyPhoneMin).max(createGuestDemoOrderBodyPhoneMax),
+  "deliveryAddress": zod.string().min(createGuestDemoOrderBodyDeliveryAddressMin).max(createGuestDemoOrderBodyDeliveryAddressMax),
+  "notes": zod.string().max(createGuestDemoOrderBodyNotesMax).optional(),
+  "items": zod.array(zod.object({
+  "productId": zod.int().min(1),
+  "quantity": zod.int().min(1).max(createGuestDemoOrderBodyItemsItemQuantityMax)
+})).min(1).max(createGuestDemoOrderBodyItemsMax)
+})
+
+export const CreateGuestDemoOrderResponse = zod.object({
+  "status": zod.enum(['verification_sent', 'email_delivery_pending']),
+  "message": zod.string()
+})
+
+
+export const ListGuestOrdersResponse = zod.object({
+  "orders": zod.array(zod.object({
+  "id": zod.string(),
+  "status": zod.enum(['demo_submitted']),
+  "currency": zod.enum(['KWD']),
+  "subtotal": zod.number(),
+  "shipping_total": zod.number(),
+  "total": zod.number(),
+  "customer_name": zod.string(),
+  "customer_email": zod.string(),
+  "phone": zod.string(),
+  "delivery_address": zod.string(),
+  "notes": zod.string().nullable(),
+  "created_at": zod.string(),
+  "order_items": zod.array(zod.object({
+  "id": zod.string(),
+  "product_id": zod.int(),
+  "product_name_ar": zod.string(),
+  "image_path": zod.string(),
+  "unit_price": zod.number(),
+  "quantity": zod.int(),
+  "line_total": zod.number()
+}))
+}))
+})
+
+
+export const GetGuestOrderParams = zod.object({
+  "id": zod.uuid()
+})
+
+export const GetGuestOrderResponse = zod.object({
+  "id": zod.string(),
+  "status": zod.enum(['demo_submitted']),
+  "currency": zod.enum(['KWD']),
+  "subtotal": zod.number(),
+  "shipping_total": zod.number(),
+  "total": zod.number(),
+  "customer_name": zod.string(),
+  "customer_email": zod.string(),
+  "phone": zod.string(),
+  "delivery_address": zod.string(),
+  "notes": zod.string().nullable(),
+  "created_at": zod.string(),
+  "order_items": zod.array(zod.object({
+  "id": zod.string(),
+  "product_id": zod.int(),
+  "product_name_ar": zod.string(),
+  "image_path": zod.string(),
+  "unit_price": zod.number(),
+  "quantity": zod.int(),
+  "line_total": zod.number()
+}))
+})
+
+
+export const verifyGuestOrderAccessBodyTokenMin = 32;
+export const verifyGuestOrderAccessBodyTokenMax = 128;
+
+
+
+export const VerifyGuestOrderAccessBody = zod.object({
+  "challengeId": zod.uuid(),
+  "token": zod.string().min(verifyGuestOrderAccessBodyTokenMin).max(verifyGuestOrderAccessBodyTokenMax)
+})
+
+export const VerifyGuestOrderAccessResponse = zod.object({
+  "verified": zod.boolean(),
+  "orderId": zod.uuid()
+})
+
+
+export const LogoutGuestSessionResponse = zod.object({
+  "message": zod.string()
+})
+
+
 /**
  * Returns server health status
  * @summary Health check

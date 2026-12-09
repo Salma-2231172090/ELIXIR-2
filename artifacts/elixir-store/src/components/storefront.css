@@ -135,6 +135,13 @@
 .sx-cart-empty { min-height: 340px; }
 .sx-cart-empty .sx-button { margin-top: 5px; }
 .sx-checkout-form { display: grid; grid-template-columns: minmax(0,1fr) minmax(280px,.72fr); gap: 42px; align-items: start; }
+.sx-checkout-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; max-width: 860px; margin-inline: auto; }
+.sx-choice-card { display: grid; align-content: start; gap: 12px; padding: 30px; border: 1px solid var(--sx-line); border-top: 3px solid var(--sx-blue-deep); background: rgba(230,218,200,.38); }
+.sx-choice-card h2 { margin: 0; font-weight: 500; font-size: 20px; }
+.sx-choice-card p { margin: 0 0 8px; color: var(--sx-ink-soft); font-size: 12px; line-height: 1.8; }
+.sx-choice-card .sx-button { width: 100%; }
+.sx-state-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px; margin-top: 10px; }
+.sx-guest-confirmation { max-width: 640px; margin-inline: auto; }
 .sx-form-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
 .sx-form-fields label, .sx-auth-card label { display: grid; gap: 8px; font-size: 11px; color: var(--sx-ink-soft); }
 .sx-form-fields label span { font-size: 9px; }
@@ -245,7 +252,7 @@
   .sx-detail-copy h1 { font-size: 32px; }
   .sx-detail-description { font-size: 12px; }
   .sx-detail-actions .sx-button { min-width: 0; flex: 1; }
-  .sx-cart-layout, .sx-checkout-form, .sx-order-detail-grid { grid-template-columns: 1fr; gap: 20px; }
+  .sx-cart-layout, .sx-checkout-form, .sx-checkout-choices, .sx-order-detail-grid { grid-template-columns: 1fr; gap: 20px; }
   .sx-cart-line { grid-template-columns: 76px minmax(0,1fr) auto; gap: 10px; }
   .sx-cart-thumb, .sx-cart-thumb img { width: 76px; height: 82px; }
   .sx-cart-line > strong { grid-column: 2; grid-row: 2; }
