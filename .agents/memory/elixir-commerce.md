@@ -14,3 +14,9 @@ The current Supabase storefront records demo orders only. The local shopping bag
 **Why:** The user approved Supabase products and demo orders while keeping existing Shopify files and excluding real payments from this implementation.
 
 **How to apply:** Keep the new catalog, cart, account, and demo-order flow on Supabase. Do not remove the legacy Shopify files or introduce live payment or inventory behavior without explicit approval and a verified KWD-capable provider.
+
+Account creation must remain optional at checkout. Do not change the orders schema, order-creation function, or RLS policies for guest checkout until the proposed database and security changes have been presented and explicitly approved. An order ID alone must never authorize guests to view personal order details.
+
+**Why:** The user requested a read-only review before guest checkout work and explicitly required identity verification that does not rely on the order number.
+
+**How to apply:** Treat guest checkout as a separate approved design and database change. Keep the existing account-based order flow intact until approval, and do not introduce real payments as part of the guest flow.
