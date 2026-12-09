@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../lib/auth-context";
+import { authErrorMessage, signOutSafely } from "../lib/auth-state";
 import { formatKwd, productImageUrl, useStoreCart, useStoreProducts, type StoreProduct } from "../lib/store-context";
 import { createDemoOrder, loadMyOrder, loadMyOrders, type DemoOrder } from "../lib/orders";
 import { submitGuestOrder, type GuestOrderSubmission } from "../lib/guest-orders";
@@ -235,10 +236,11 @@ export function CheckoutPage() {
 }
 
 export function AccountPage() {
-  const { user, loading } = useAuth();
+  const { user, loading, authError } = useAuth();
   const [, navigate] = useLocation();
   const [mode, setMode] = useState<"signin"|"signup">("signin");
   const [status, setStatus] = useState(""); const [busy, setBusy] = useState(false);
+  const [statusIsError, setStatusIsError] = useState(false);
   const [orders, setOrders] = useState<DemoOrder[] | null>(null); const [orderError, setOrderError] = useState("");
   const accountSchema = useMemo(
     () => accountFormShape.superRefine((values, context) => {
@@ -283,16 +285,30 @@ export function AccountPage() {
       setStatus(mode === "signup"
         ? "تم إنشاء الحساب. تحققي من بريدكِ لإتمام التفعيل إذا طُلب ذلك."
         : "تم تسجيل الدخول.");
+      setStatusIsError(false);
     } catch (err) {
-      setStatus(err instanceof Error ? err.message : "تعذّر إتمام العملية.");
+      setStatus(authErrorMessage(err, "تعذّر إتمام العملية. تحققي من بياناتكِ وحاولي مرة أخرى."));
+      setStatusIsError(true);
     } finally {
       setBusy(false);
     }
   });
-  const signOut = async () => {setBusy(true);const {error}=await supabase.auth.signOut();setStatus(error?.message ?? "تم تسجيل الخروج.");setBusy(false);};
+  const signOut = async () => {
+    setStatus("");
+    setStatusIsError(false);
+    const result = await signOutSafely(() => supabase.auth.signOut(), setBusy);
+    if (!result.ok) {
+      setStatus(authErrorMessage(result.error, "تعذّر تسجيل الخروج. تحققي من اتصالكِ وحاولي مرة أخرى."));
+      setStatusIsError(true);
+      return;
+    }
+    // AuthProvider changes the visible user only when Supabase emits the
+    // corresponding auth event; failed sign-out never forces a guest view.
+    setStatus("تم تسجيل الخروج.");
+  };
   return <section className="sx-page sx-account"><PageTitle title="حسابي" description="إدارة حسابكِ وطلبات إكسير التجريبية."/><PageIntro eyebrow="مساحتكِ الخاصة" title={user ? "أهلاً بكِ" : "حساب إكسير"} description={user ? "تابعي طلباتكِ التجريبية وتفاصيلها." : "أنشئي حساباً لحفظ طلباتكِ ومتابعتها."}/>
-    {loading ? <div className="sx-detail-skeleton"/> : !user ? <Form {...form}><form className="sx-auth-card" onSubmit={submit}><div className="sx-mode-tabs"><button type="button" className={mode==="signin"?"active":""} onClick={()=>setMode("signin")} data-testid="button-mode-signin">تسجيل الدخول</button><button type="button" className={mode==="signup"?"active":""} onClick={()=>setMode("signup")} data-testid="button-mode-signup">إنشاء حساب</button></div>{mode==="signup"&&<FormField control={form.control} name="name" render={({field})=><FormItem><FormLabel>الاسم</FormLabel><FormControl><Input autoComplete="name" data-testid="input-account-name" {...field} value={field.value ?? ""}/></FormControl><FormMessage/></FormItem>}/>}<FormField control={form.control} name="email" render={({field})=><FormItem><FormLabel>البريد الإلكتروني</FormLabel><FormControl><Input type="email" autoComplete="email" data-testid="input-account-email" {...field}/></FormControl><FormMessage/></FormItem>}/><FormField control={form.control} name="password" render={({field})=><FormItem><FormLabel>كلمة المرور</FormLabel><FormControl><Input type="password" autoComplete={mode==="signup"?"new-password":"current-password"} data-testid="input-account-password" {...field}/></FormControl><FormMessage/></FormItem>}/><button className="sx-button" disabled={busy} data-testid="button-account-submit">{busy?"جارٍ التنفيذ…":mode==="signup"?"إنشاء حساب":"دخول"} <ArrowUpLeft size={16}/></button>{status&&<p role="status" data-testid="status-account">{status}</p>}</form></Form> :
-    <div className="sx-account-content"><div className="sx-account-bar"><div><span className="sx-eyebrow">مسجّلة الدخول باسم</span><strong data-testid="text-account-email">{user.email}</strong></div><button className="sx-text-button" onClick={signOut} disabled={busy} data-testid="button-signout">تسجيل الخروج</button></div><div className="sx-orders-heading"><div><span className="sx-eyebrow">سجل الطلبات</span><h2>طلباتكِ</h2></div><Link href="/products" className="sx-text-button" data-testid="link-account-shop">تسوّقي الآن <ArrowUpLeft size={15}/></Link></div>{orderError?<div className="sx-inline-alert" role="alert" data-testid="status-orders-error">{orderError}</div>:orders===null?<div className="sx-skeleton-row"/>:orders.length===0?<div className="sx-state sx-small-state"><ShoppingBag/><h3>لا توجد طلبات بعد</h3><p>ستجدين طلباتكِ هنا بعد إرسالها.</p></div>:<div className="sx-orders-list">{orders.map(order=><Link href={`/orders/${order.id}`} className="sx-order-row" key={order.id} data-testid={`link-order-${order.id}`}><div><small>طلب تجريبي · {new Date(order.created_at).toLocaleDateString("ar-KW")}</small><strong>{order.order_items.length} منتجات</strong></div><b>{formatKwd(order.total)}</b><span className="sx-status-pill">تم الاستلام</span><ArrowUpLeft size={17}/></Link>)}</div>}</div>}
+    {loading ? <div className="sx-detail-skeleton"/> : !user && authError ? <div className="sx-state" role="alert" data-testid="status-auth-restore-error"><h1>تعذّر استعادة الجلسة</h1><p>{authError}</p></div> : !user ? <Form {...form}><form className="sx-auth-card" onSubmit={submit}><div className="sx-mode-tabs"><button type="button" className={mode==="signin"?"active":""} onClick={()=>setMode("signin")} data-testid="button-mode-signin">تسجيل الدخول</button><button type="button" className={mode==="signup"?"active":""} onClick={()=>setMode("signup")} data-testid="button-mode-signup">إنشاء حساب</button></div>{mode==="signup"&&<FormField control={form.control} name="name" render={({field})=><FormItem><FormLabel>الاسم</FormLabel><FormControl><Input autoComplete="name" data-testid="input-account-name" {...field} value={field.value ?? ""}/></FormControl><FormMessage/></FormItem>}/>}<FormField control={form.control} name="email" render={({field})=><FormItem><FormLabel>البريد الإلكتروني</FormLabel><FormControl><Input type="email" autoComplete="email" data-testid="input-account-email" {...field}/></FormControl><FormMessage/></FormItem>}/><FormField control={form.control} name="password" render={({field})=><FormItem><FormLabel>كلمة المرور</FormLabel><FormControl><Input type="password" autoComplete={mode==="signup"?"new-password":"current-password"} data-testid="input-account-password" {...field}/></FormControl><FormMessage/></FormItem>}/><button className="sx-button" disabled={busy} data-testid="button-account-submit">{busy?"جارٍ التنفيذ…":mode==="signup"?"إنشاء حساب":"دخول"} <ArrowUpLeft size={16}/></button>{status&&<p role={statusIsError?"alert":"status"} data-testid="status-account">{status}</p>}</form></Form> :
+    <div className="sx-account-content"><div className="sx-account-bar"><div><span className="sx-eyebrow">مسجّلة الدخول باسم</span><strong data-testid="text-account-email">{user.email}</strong></div><button className="sx-text-button" onClick={signOut} disabled={busy} data-testid="button-signout">تسجيل الخروج</button></div>{authError&&<p role="alert" data-testid="status-auth-session-error">{authError}</p>}{status&&<p role={statusIsError?"alert":"status"} data-testid="status-account">{status}</p>}<div className="sx-orders-heading"><div><span className="sx-eyebrow">سجل الطلبات</span><h2>طلباتكِ</h2></div><Link href="/products" className="sx-text-button" data-testid="link-account-shop">تسوّقي الآن <ArrowUpLeft size={15}/></Link></div>{orderError?<div className="sx-inline-alert" role="alert" data-testid="status-orders-error">{orderError}</div>:orders===null?<div className="sx-skeleton-row"/>:orders.length===0?<div className="sx-state sx-small-state"><ShoppingBag/><h3>لا توجد طلبات بعد</h3><p>ستجدين طلباتكِ هنا بعد إرسالها.</p></div>:<div className="sx-orders-list">{orders.map(order=><Link href={`/orders/${order.id}`} className="sx-order-row" key={order.id} data-testid={`link-order-${order.id}`}><div><small>طلب تجريبي · {new Date(order.created_at).toLocaleDateString("ar-KW")}</small><strong>{order.order_items.length} منتجات</strong></div><b>{formatKwd(order.total)}</b><span className="sx-status-pill">تم الاستلام</span><ArrowUpLeft size={17}/></Link>)}</div>}</div>}
   </section>;
 }
 

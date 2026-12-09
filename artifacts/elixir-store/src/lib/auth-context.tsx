@@ -8,11 +8,17 @@ import {
 } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "./supabase";
+import {
+  applyAuthSessionEvent,
+  authErrorMessage,
+  restoreInitialAuthSession,
+} from "./auth-state";
 
 type AuthState = {
   session: Session | null;
   user: User | null;
   loading: boolean;
+  authError: string | null;
 };
 
 const AuthContext = createContext<AuthState | null>(null);
@@ -20,6 +26,7 @@ const AuthContext = createContext<AuthState | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
+  const [authError, setAuthError] = useState<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -29,20 +36,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       authEventReceived = true;
-      setSession(nextSession);
-      setLoading(false);
+      applyAuthSessionEvent(
+        nextSession,
+        setSession,
+        () => setAuthError(null),
+        () => setLoading(false),
+      );
     });
 
-    void supabase.auth.getSession().then(({ data, error }) => {
-      if (!mounted) return;
-      if (error) {
-        setSession(null);
-        setLoading(false);
-        return;
-      }
-      if (!authEventReceived) setSession(data.session);
-      setLoading(false);
-    });
+    void restoreInitialAuthSession(
+      () => supabase.auth.getSession(),
+      () => mounted && !authEventReceived,
+      setSession,
+      (error) => setAuthError(
+        authErrorMessage(
+          error,
+          "تعذّر التحقق من جلسة الدخول. أعيدي تحميل الصفحة للمحاولة.",
+        ),
+      ),
+      () => setAuthError(null),
+      () => setLoading(false),
+    );
 
     return () => {
       mounted = false;
@@ -51,8 +65,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ session, user: session?.user ?? null, loading }),
-    [loading, session],
+    () => ({ session, user: session?.user ?? null, loading, authError }),
+    [authError, loading, session],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
