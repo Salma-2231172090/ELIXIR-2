@@ -163,6 +163,13 @@
 .sx-auth-card { width: min(440px, 100%); margin: auto; padding: 28px; border: 1px solid var(--sx-line); background: rgba(230,218,200,.35); display: grid; gap: 16px; }
 .sx-auth-card > .sx-button { width: 100%; margin-top: 2px; }
 .sx-auth-card > p { margin: 0; font-size: 11px; color: var(--sx-blue-deep); }
+.sx-auth-card input[aria-invalid="true"] { border-color: #9a5d58; box-shadow: 0 0 0 1px rgba(154,93,88,.16); }
+.sx-auth-card [id$="-form-item-message"] { color: #9a5d58; font-size: 11px; line-height: 1.6; }
+.sx-auth-hint { display: block; margin-top: -3px; color: var(--sx-ink-soft); font-size: 10px; line-height: 1.6; }
+.sx-password-wrap { position: relative; }
+.sx-password-wrap input { padding-inline-end: 48px; }
+.sx-password-toggle { position: absolute; inset-inline-end: 5px; inset-block-start: 50%; width: 38px; height: 38px; display: grid; place-items: center; transform: translateY(-50%); border: 0; background: transparent; color: var(--sx-ink-soft); }
+.sx-password-toggle:hover { color: var(--sx-blue-deep); }
 .sx-mode-tabs { display: grid; grid-template-columns: 1fr 1fr; margin: -28px -28px 8px; border-bottom: 1px solid var(--sx-line); }
 .sx-mode-tabs button { padding: 15px 8px; border: 0; background: transparent; color: var(--sx-ink-soft); font-size: 11px; }
 .sx-mode-tabs button.active { color: var(--sx-ink); box-shadow: inset 0 -2px var(--sx-blue-deep); }

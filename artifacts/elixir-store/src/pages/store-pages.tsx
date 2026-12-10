@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, type FieldErrors, type Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Link, useLocation, useParams } from "wouter";
-import { ArrowRight, ArrowUpLeft, Check, ChevronDown, Heart, MailCheck, Minus, Plus, ShoppingBag, Trash2, UserRound } from "lucide-react";
-import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
+import { ArrowRight, ArrowUpLeft, Check, ChevronDown, Eye, EyeOff, Heart, MailCheck, Minus, Plus, ShoppingBag, Trash2, UserRound } from "lucide-react";
+import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "../lib/supabase";
@@ -264,6 +264,7 @@ export function AccountPage() {
   const { language, t } = useLanguage();
   const [, navigate] = useLocation();
   const [mode, setMode] = useState<"signin"|"signup">("signin");
+  const [showPassword, setShowPassword] = useState(false);
   const [status, setStatus] = useState(""); const [busy, setBusy] = useState(false);
   const [statusIsError, setStatusIsError] = useState(false);
   const [orders, setOrders] = useState<DemoOrder[] | null>(null); const [orderError, setOrderError] = useState("");
@@ -275,12 +276,33 @@ export function AccountPage() {
     }),
     [mode, t],
   );
+  const accountResolver = useMemo<Resolver<AccountFormValues>>(
+    () => async (values) => {
+      // The installed resolver version can throw Zod v4 validation issues
+      // instead of returning field errors, so map the existing schema safely.
+      const result = await accountSchema.safeParseAsync(values);
+      if (result.success) return { values: result.data, errors: {} };
+      const errors: FieldErrors<AccountFormValues> = {};
+      for (const issue of result.error.issues) {
+        const field = issue.path[0];
+        if (
+          (field === "name" || field === "email" || field === "password") &&
+          !errors[field]
+        ) {
+          errors[field] = { type: issue.code, message: issue.message };
+        }
+      }
+      return { values: {}, errors };
+    },
+    [accountSchema],
+  );
   const form = useForm<AccountFormValues>({
-    resolver: zodResolver(accountSchema),
+    resolver: accountResolver,
     defaultValues: { email: "", password: "", name: "" },
   });
   useEffect(() => {
     form.reset({ email: "", password: "", name: "" });
+    setShowPassword(false);
   }, [form, mode]);
   useEffect(() => {
     let alive = true;
@@ -315,7 +337,10 @@ export function AccountPage() {
         : "تم تسجيل الدخول."));
       setStatusIsError(false);
     } catch (err) {
-      setStatus(t(authErrorMessage(err, "تعذّر إتمام العملية. تحققي من بياناتكِ وحاولي مرة أخرى.")));
+      const fallback = mode === "signup"
+        ? "تعذّر إنشاء الحساب. تحققي من البيانات وحاولي مرة أخرى."
+        : "تعذّر تسجيل الدخول. تحققي من البريد الإلكتروني وكلمة المرور ثم حاولي مرة أخرى.";
+      setStatus(t(authErrorMessage(err, fallback)));
       setStatusIsError(true);
     } finally {
       setBusy(false);
@@ -326,7 +351,7 @@ export function AccountPage() {
     setStatusIsError(false);
     const result = await signOutSafely(() => supabase.auth.signOut(), setBusy);
     if (!result.ok) {
-      setStatus(t(authErrorMessage(result.error, "تعذّر تسجيل الخروج. تحققي من اتصالكِ وحاولي مرة أخرى.")));
+      setStatus(t("تعذّر تسجيل الخروج. تحققي من اتصالكِ وحاولي مرة أخرى."));
       setStatusIsError(true);
       return;
     }
@@ -335,8 +360,37 @@ export function AccountPage() {
     setStatus(t("تم تسجيل الخروج."));
   };
   return <section className="sx-page sx-account"><PageTitle title={t("حسابي")} description={t("إدارة حسابكِ وطلبات إكسير التجريبية.")}/><PageIntro eyebrow={t("مساحتكِ الخاصة")} title={user ? t("أهلاً بكِ") : t("حساب إكسير")} description={user ? t("تابعي طلباتكِ التجريبية وتفاصيلها.") : t("أنشئي حساباً لحفظ طلباتكِ ومتابعتها.")}/>
-    {loading ? <div className="sx-detail-skeleton"/> : !user && authError ? <div className="sx-state" role="alert" data-testid="status-auth-restore-error"><h1>{t("تعذّر استعادة الجلسة")}</h1><p>{t(authError)}</p></div> : !user ? <Form {...form}><form className="sx-auth-card" onSubmit={submit}><div className="sx-mode-tabs"><button type="button" className={mode==="signin"?"active":""} onClick={()=>setMode("signin")} data-testid="button-mode-signin">{t("تسجيل الدخول")}</button><button type="button" className={mode==="signup"?"active":""} onClick={()=>setMode("signup")} data-testid="button-mode-signup">{t("إنشاء حساب")}</button></div>{mode==="signup"&&<FormField control={form.control} name="name" render={({field})=><FormItem><FormLabel>{t("الاسم")}</FormLabel><FormControl><Input autoComplete="name" data-testid="input-account-name" {...field} value={field.value ?? ""}/></FormControl><FormMessage/></FormItem>}/>}<FormField control={form.control} name="email" render={({field})=><FormItem><FormLabel>{t("البريد الإلكتروني")}</FormLabel><FormControl><Input type="email" autoComplete="email" data-testid="input-account-email" {...field}/></FormControl><FormMessage/></FormItem>}/><FormField control={form.control} name="password" render={({field})=><FormItem><FormLabel>{t("كلمة المرور")}</FormLabel><FormControl><Input type="password" autoComplete={mode==="signup"?"new-password":"current-password"} data-testid="input-account-password" {...field}/></FormControl><FormMessage/></FormItem>}/><button className="sx-button" disabled={busy} data-testid="button-account-submit">{busy?t("جارٍ التنفيذ…"):mode==="signup"?t("إنشاء حساب"):t("دخول")} <ArrowUpLeft size={16}/></button>{status&&<p role={statusIsError?"alert":"status"} data-testid="status-account">{status}</p>}</form></Form> :
-    <div className="sx-account-content"><div className="sx-account-bar"><div><span className="sx-eyebrow">{t("مسجّلة الدخول باسم")}</span><strong data-testid="text-account-email">{user.email}</strong></div><button className="sx-text-button" onClick={signOut} disabled={busy} data-testid="button-signout">{t("تسجيل الخروج")}</button></div>{authError&&<p role="alert" data-testid="status-auth-session-error">{t(authError)}</p>}{status&&<p role={statusIsError?"alert":"status"} data-testid="status-account">{status}</p>}<div className="sx-orders-heading"><div><span className="sx-eyebrow">{t("سجل الطلبات")}</span><h2>{t("طلباتكِ")}</h2></div><Link href="/products" className="sx-text-button" data-testid="link-account-shop">{t("تسوّقي الآن")} <ArrowUpLeft size={15}/></Link></div>{orderError?<div className="sx-inline-alert" role="alert" data-testid="status-orders-error">{orderError}</div>:orders===null?<div className="sx-skeleton-row"/>:orders.length===0?<div className="sx-state sx-small-state"><ShoppingBag/><h3>{t("لا توجد طلبات بعد")}</h3><p>{t("ستجدين طلباتكِ هنا بعد إرسالها.")}</p></div>:<div className="sx-orders-list">{orders.map(order=><Link href={`/orders/${order.id}`} className="sx-order-row" key={order.id} data-testid={`link-order-${order.id}`}><div><small>{t("طلب تجريبي")} · {formatStoreDate(order.created_at, language)}</small><strong>{formatProductCount(order.order_items.length, language)}</strong></div><b>{formatKwd(order.total, language)}</b><span className="sx-status-pill">{t("تم الاستلام")}</span><ArrowUpLeft size={17}/></Link>)}</div>}</div>}
+    {loading ? <div className="sx-detail-skeleton"/> : !user && authError ? <div className="sx-state" role="alert" data-testid="status-auth-restore-error"><h1>{t("تعذّر استعادة الجلسة")}</h1><p>{t("تعذّر استعادة الجلسة. تحققي من اتصالكِ ثم أعيدي تحميل الصفحة.")}</p></div> : !user ? <Form {...form}><form className="sx-auth-card" noValidate onSubmit={submit}>
+      <div className="sx-mode-tabs" aria-label={t("طريقة الحساب")}>
+        <button type="button" className={mode==="signin"?"active":""} aria-pressed={mode==="signin"} onClick={()=>setMode("signin")} data-testid="button-mode-signin">{t("تسجيل الدخول")}</button>
+        <button type="button" className={mode==="signup"?"active":""} aria-pressed={mode==="signup"} onClick={()=>setMode("signup")} data-testid="button-mode-signup">{t("إنشاء حساب")}</button>
+      </div>
+      {mode==="signup"&&<FormField control={form.control} name="name" render={({field,fieldState})=><FormItem data-invalid={fieldState.invalid}>
+        <FormLabel htmlFor="account-name-input" className={fieldState.invalid ? "text-destructive" : ""}>{t("الاسم")}</FormLabel>
+        <Input id="account-name-input" autoComplete="name" required aria-invalid={fieldState.invalid} aria-describedby={fieldState.error ? "account-name-error" : undefined} data-testid="input-account-name" {...field} value={field.value ?? ""}/>
+        <FormMessage id="account-name-error" role="alert">{fieldState.error?.message}</FormMessage>
+      </FormItem>}/>}
+      <FormField control={form.control} name="email" render={({field,fieldState})=><FormItem data-invalid={fieldState.invalid}>
+        <FormLabel htmlFor="account-email-input" className={fieldState.invalid ? "text-destructive" : ""}>{t("البريد الإلكتروني")}</FormLabel>
+        <Input id="account-email-input" type="email" autoComplete="email" placeholder={t("مثال: name@example.com")} required aria-invalid={fieldState.invalid} aria-describedby={fieldState.invalid ? "account-email-hint account-email-error" : "account-email-hint"} data-testid="input-account-email" {...field}/>
+        <FormDescription id="account-email-hint" className="sx-auth-hint">{t("استخدمي بريداً إلكترونياً يمكنكِ الوصول إليه.")}</FormDescription>
+        <FormMessage id="account-email-error" role="alert">{fieldState.error?.message}</FormMessage>
+      </FormItem>}/>
+      <FormField control={form.control} name="password" render={({field,fieldState})=><FormItem data-invalid={fieldState.invalid}>
+        <FormLabel htmlFor="account-password-input" className={fieldState.invalid ? "text-destructive" : ""}>{t("كلمة المرور")}</FormLabel>
+        <div className="sx-password-wrap">
+          <Input id="account-password-input" type={showPassword ? "text" : "password"} autoComplete={mode==="signup"?"new-password":"current-password"} required minLength={6} maxLength={72} aria-invalid={fieldState.invalid} aria-describedby={fieldState.invalid ? "account-password-hint account-password-error" : "account-password-hint"} data-testid="input-account-password" {...field}/>
+          <button type="button" className="sx-password-toggle" aria-label={showPassword ? t("إخفاء كلمة المرور") : t("إظهار كلمة المرور")} aria-pressed={showPassword} onClick={() => setShowPassword((visible) => !visible)} data-testid="button-toggle-password">
+            {showPassword ? <EyeOff size={18} aria-hidden="true"/> : <Eye size={18} aria-hidden="true"/>}
+          </button>
+        </div>
+        <FormDescription id="account-password-hint" className="sx-auth-hint">{mode==="signup" ? t("على الأقل ٦ أحرف، وبحد أقصى ٧٢ حرفاً.") : t("أدخلي كلمة المرور المرتبطة بحسابكِ.")}</FormDescription>
+        <FormMessage id="account-password-error" role="alert">{fieldState.error?.message}</FormMessage>
+      </FormItem>}/>
+      <button className="sx-button" disabled={busy} data-testid="button-account-submit">{busy?t("جارٍ التنفيذ…"):mode==="signup"?t("إنشاء حساب"):t("دخول")} <ArrowUpLeft size={16}/></button>
+      {status&&<p role={statusIsError?"alert":"status"} data-testid="status-account">{status}</p>}
+    </form></Form> :
+    <div className="sx-account-content"><div className="sx-account-bar"><div><span className="sx-eyebrow">{t("مسجّلة الدخول باسم")}</span><strong data-testid="text-account-email">{user.email}</strong></div><button className="sx-text-button" onClick={signOut} disabled={busy} data-testid="button-signout">{t("تسجيل الخروج")}</button></div>{authError&&<p role="alert" data-testid="status-auth-session-error">{t("تعذّر استعادة الجلسة. تحققي من اتصالكِ ثم أعيدي تحميل الصفحة.")}</p>}{status&&<p role={statusIsError?"alert":"status"} data-testid="status-account">{status}</p>}<div className="sx-orders-heading"><div><span className="sx-eyebrow">{t("سجل الطلبات")}</span><h2>{t("طلباتكِ")}</h2></div><Link href="/products" className="sx-text-button" data-testid="link-account-shop">{t("تسوّقي الآن")} <ArrowUpLeft size={15}/></Link></div>{orderError?<div className="sx-inline-alert" role="alert" data-testid="status-orders-error">{orderError}</div>:orders===null?<div className="sx-skeleton-row"/>:orders.length===0?<div className="sx-state sx-small-state"><ShoppingBag/><h3>{t("لا توجد طلبات بعد")}</h3><p>{t("ستجدين طلباتكِ هنا بعد إرسالها.")}</p></div>:<div className="sx-orders-list">{orders.map(order=><Link href={`/orders/${order.id}`} className="sx-order-row" key={order.id} data-testid={`link-order-${order.id}`}><div><small>{t("طلب تجريبي")} · {formatStoreDate(order.created_at, language)}</small><strong>{formatProductCount(order.order_items.length, language)}</strong></div><b>{formatKwd(order.total, language)}</b><span className="sx-status-pill">{t("تم الاستلام")}</span><ArrowUpLeft size={17}/></Link>)}</div>}</div>}
   </section>;
 }
 

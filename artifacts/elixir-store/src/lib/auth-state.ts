@@ -52,17 +52,8 @@ export function authErrorMessage(
       return "تجاوز إرسال رسائل تأكيد البريد الحد المسموح حالياً. انتظري قليلاً قبل إعادة المحاولة.";
     }
   }
-
-  if (error instanceof Error && error.message.trim()) return error.message;
-  if (
-    typeof error === "object" &&
-    error !== null &&
-    "message" in error &&
-    typeof error.message === "string" &&
-    error.message.trim()
-  ) {
-    return error.message;
-  }
+  // Provider messages can reveal account existence or expose implementation
+  // details. Auth screens should show only the caller's safe translated copy.
   return fallback;
 }
 

@@ -7,6 +7,7 @@ import {
   restoreInitialAuthSession,
   signOutSafely,
 } from "./auth-state.ts";
+import { translateText } from "./i18n.ts";
 
 test("over_email_send_rate_limit gets a clear Arabic message without inventing a wait duration", () => {
   const message = authErrorMessage(
@@ -19,6 +20,30 @@ test("over_email_send_rate_limit gets a clear Arabic message without inventing a
   assert.match(message, /تجاوز إرسال رسائل تأكيد البريد الحد المسموح/);
   assert.match(message, /انتظري قليلاً قبل إعادة المحاولة/);
   assert.doesNotMatch(message, /\b\d+\s*(دقيقة|ساعة|ثانية)/);
+  const english = translateText(message, "en");
+  assert.match(english, /Email confirmation messages have reached the current sending limit/);
+  assert.match(english, /Please wait before trying again/);
+  assert.doesNotMatch(english, /\b\d+\s*(minutes?|hours?|seconds?)/i);
+});
+
+test("provider authentication errors use the safe fallback instead of raw details", () => {
+  const fallback = "تعذّر تسجيل الدخول. تحققي من البريد الإلكتروني وكلمة المرور ثم حاولي مرة أخرى.";
+  const message = authErrorMessage(
+    new Error("Invalid login credentials: user does not exist"),
+    fallback,
+  );
+
+  assert.equal(message, fallback);
+  assert.doesNotMatch(message, /Invalid login credentials|does not exist/);
+});
+
+test("safe account failure messages are localized without exposing provider errors", () => {
+  const fallback = "تعذّر تسجيل الدخول. تحققي من البريد الإلكتروني وكلمة المرور ثم حاولي مرة أخرى.";
+  assert.equal(translateText(fallback, "ar"), fallback);
+  assert.equal(
+    translateText(fallback, "en"),
+    "We couldn't sign you in. Check your email and password and try again.",
+  );
 });
 
 test("signOut promise rejection reports failure and always clears the busy state", async () => {
@@ -163,5 +188,17 @@ test("signup and login render success only after Supabase returns without error"
   assert.match(client, /persistSession:\s*true/);
   assert.match(client, /autoRefreshToken:\s*true/);
   assert.match(navbar, /user\?\.user_metadata\?\.full_name \|\| user\?\.email/);
+});
+
+test("account form provides an email example, password guidance, and accessible visibility toggle", async () => {
+  const pages = await readFile(new URL("../pages/store-pages.tsx", import.meta.url), "utf8");
+
+  assert.match(pages, /مثال: name@example\.com/);
+  assert.match(pages, /على الأقل ٦ أحرف، وبحد أقصى ٧٢ حرفاً/);
+  assert.match(pages, /type=\{showPassword \? "text" : "password"\}/);
+  assert.match(pages, /aria-pressed=\{showPassword\}/);
+  assert.match(pages, /إظهار كلمة المرور/);
+  assert.match(pages, /إخفاء كلمة المرور/);
+  assert.match(pages, /تعذّر تسجيل الدخول\. تحققي من البريد الإلكتروني وكلمة المرور ثم حاولي مرة أخرى\./);
 });
 
