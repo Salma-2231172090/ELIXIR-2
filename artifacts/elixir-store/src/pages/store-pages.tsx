@@ -44,7 +44,7 @@ function PageTitle({ title, description }: { title: string; description: string 
 
 export function ProductsPage() {
   const { data: products, isLoading, isError, refetch } = useStoreProducts();
-  const { search, wishlist } = useStoreCart();
+  const { search, wishlist, wishlistLoading } = useStoreCart();
   const [category, setCategory] = useState("الكل");
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [location] = useLocation();
@@ -62,6 +62,7 @@ export function ProductsPage() {
     {isLoading ? <div className="sx-skeleton-list" aria-label="جارٍ تحميل المنتجات">{[1,2,3].map(n => <div className="sx-skeleton-row" key={n}><div /><span /><span /></div>)}</div>
       : isError ? <div className="sx-state sx-error" role="alert"><h2>تعذّر تحميل المجموعة</h2><p>تحققي من اتصالكِ ثم حاولي مجدداً.</p><button className="sx-button" onClick={() => void refetch()} disabled={false} data-testid="button-retry-products">إعادة المحاولة</button></div>
       : !products?.length ? <div className="sx-state"><ShoppingBag /><h2>المجموعة غير متاحة حالياً</h2><p>ستظهر اختيارات إكسير هنا قريباً.</p></div>
+      : favoritesOnly && wishlistLoading ? <div className="sx-state" aria-label="جار تحميل المفضلة">جار تحميل مفضلاتكِ…</div>
       : filtered.length ? <CatalogGrid products={filtered} /> : <div className="sx-state"><Heart /><h2>{favoritesOnly ? "لم تحفظي منتجات بعد" : "لم نعثر على ما تبحثين عنه"}</h2><p>{favoritesOnly ? "اختاري رمز القلب بجانب أي منتج ليظهر هنا." : "جرّبي كلمة أخرى أو اختاري فئة مختلفة."}</p><button className="sx-text-button" onClick={() => { setCategory("الكل"); if (favoritesOnly) setFavoritesOnly(false); }} data-testid="button-clear-filters">عرض المجموعة كاملة</button></div>}
     <div className="sx-catalog-note"><span>01 / 03</span><p>مكونات مختارة بعناية، لأن بشرتكِ تستحق أن تعرف ما تضعينه عليها.</p><span>صُنع بعناية في الكويت</span></div>
   </section>;
@@ -77,13 +78,13 @@ export function ProductDetailPage() {
   if (!product) return <section className="sx-page"><div className="sx-state"><h1>لم نعثر على هذا المنتج</h1><Link href="/products" className="sx-text-button" data-testid="link-back-catalog">العودة إلى المجموعة</Link></div></section>;
   return <ProductDetail product={product} favorite={wishlist.includes(product.id)} add={() => addToBag(product.id)} toggle={() => toggleWishlist(product.id)} />;
 }
-function ProductDetail({ product, favorite, add, toggle }: { product: StoreProduct; favorite: boolean; add: () => boolean; toggle: () => void }) {
+function ProductDetail({ product, favorite, add, toggle }: { product: StoreProduct; favorite: boolean; add: () => boolean; toggle: () => Promise<boolean> }) {
   const [notice, setNotice] = useState("");
   return <section className="sx-page sx-detail">
     <PageTitle title={product.name} description={product.description} />
     <Link href="/products" className="sx-back-link" data-testid="link-back-products"><ArrowRight size={16}/> العودة إلى المجموعة</Link>
     <div className="sx-detail-layout"><div className="sx-detail-image"><img src={productImageUrl(product.image)} alt={product.name} data-testid={`img-detail-${product.id}`} /><span>ELIXIR · KUWAIT</span></div>
-      <div className="sx-detail-copy"><span className="sx-eyebrow">{product.type} / {product.category}</span><h1 data-testid={`text-detail-name-${product.id}`}>{product.name}</h1><p className="sx-detail-description">{product.description}</p><strong className="sx-detail-price" data-testid={`text-detail-price-${product.id}`}>{formatKwd(product.price)}</strong><div className="sx-detail-actions"><button className="sx-button" onClick={() => setNotice(add() ? "أُضيف إلى سلتكِ" : "وصلتِ إلى الحد الأقصى لهذا المنتج")} data-testid={`button-detail-add-${product.id}`}>أضيفي إلى السلة <ShoppingBag size={17}/></button><button className={`sx-heart sx-detail-heart ${favorite ? "is-active" : ""}`} onClick={toggle} aria-label={favorite ? "إزالة من المفضلة" : "إضافة إلى المفضلة"} data-testid={`button-detail-favorite-${product.id}`}><Heart /></button></div>
+      <div className="sx-detail-copy"><span className="sx-eyebrow">{product.type} / {product.category}</span><h1 data-testid={`text-detail-name-${product.id}`}>{product.name}</h1><p className="sx-detail-description">{product.description}</p><strong className="sx-detail-price" data-testid={`text-detail-price-${product.id}`}>{formatKwd(product.price)}</strong><div className="sx-detail-actions"><button className="sx-button" onClick={() => setNotice(add() ? "أُضيف إلى سلتكِ" : "وصلتِ إلى الحد الأقصى لهذا المنتج")} data-testid={`button-detail-add-${product.id}`}>أضيفي إلى السلة <ShoppingBag size={17}/></button><button className={`sx-heart sx-detail-heart ${favorite ? "is-active" : ""}`} onClick={() => { void toggle(); }} aria-label={favorite ? "إزالة من المفضلة" : "إضافة إلى المفضلة"} data-testid={`button-detail-favorite-${product.id}`}><Heart /></button></div>
       {notice && <p className="sx-add-feedback" role="status" data-testid={`status-detail-add-${product.id}`}>{notice}</p>}
       <div className="sx-detail-facts"><Fact title="يلائم" text={product.skin.length ? `بشرة ${product.skin.join("، ")}` : "جميع أنواع البشرة"} /><Fact title="للعناية بـ" text={product.concern.length ? product.concern.join("، ") : product.category} /><Fact title="المكونات" text={product.ingredients} /><Fact title="طريقة الاستخدام" text={product.use} /></div>
       <p className="sx-availability" data-testid={`status-availability-${product.id}`}>{product.available ? "متوفر للطلب التجريبي" : "المخزون غير متاح · يمكن إضافته للطلب التجريبي"} · لا يتم خصم أي مبلغ</p></div>

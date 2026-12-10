@@ -20,7 +20,7 @@ export function ProductCard({ product }: { product: StoreProduct }) {
     </Link>
     <div className="sx-product-info">
       <div className="sx-product-heading"><div><small>{product.type} <span>·</span> {product.category}</small><Link href={`/products/${product.id}`} className="sx-product-name" data-testid={`link-product-name-${product.id}`}>{product.name}</Link><small className="sx-stock-note">{product.available ? "متوفر" : "المخزون غير متاح · إضافة متاحة لطلب تجريبي"}</small></div>
-        <button className={`sx-heart ${favorite ? "is-active" : ""}`} onClick={() => toggleWishlist(product.id)} aria-label={favorite ? "إزالة من المفضلة" : "إضافة إلى المفضلة"} aria-pressed={favorite} data-testid={`button-favorite-${product.id}`}><Heart size={19} /></button></div>
+        <button className={`sx-heart ${favorite ? "is-active" : ""}`} onClick={() => { void toggleWishlist(product.id); }} aria-label={favorite ? "إزالة من المفضلة" : "إضافة إلى المفضلة"} aria-pressed={favorite} data-testid={`button-favorite-${product.id}`}><Heart size={19} /></button></div>
       <p>{product.description}</p>
       <div className="sx-product-buy"><strong data-testid={`text-product-price-${product.id}`}>{formatKwd(product.price)}</strong><button onClick={add} className="sx-add-button" data-testid={`button-add-product-${product.id}`}>أضيفي للسلة <ShoppingBag size={15} /></button></div>
       {notice && <span className="sx-add-feedback" role="status" data-testid={`status-add-product-${product.id}`}>{notice}</span>}

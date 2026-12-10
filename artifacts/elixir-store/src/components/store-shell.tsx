@@ -24,7 +24,7 @@ function Brand() {
 }
 
 function ShellContent({ children }: { children: ReactNode }) {
-  const { cartCount, wishlist, search, setSearch } = useStoreCart();
+  const { cartCount, wishlist, wishlistError, search, setSearch } = useStoreCart();
   const { user } = useAuth();
   const [location] = useLocation();
   const [message, setMessage] = useState("");
@@ -58,7 +58,10 @@ function ShellContent({ children }: { children: ReactNode }) {
         </div>
       </div>
     </header>
-    <main className="sx-main">{children}</main>
+    <main className="sx-main">
+      {wishlistError && <p className="sx-inline-alert" role="alert" data-testid="status-wishlist-error">{wishlistError}</p>}
+      {children}
+    </main>
     <footer className="sx-footer">
       <div className="sx-footer-inner">
         <div><Brand /><p>نقاء يتجدّد. عناية هادئة، صادقة، ومصممة لترافق طقسكِ اليومي.</p></div>

@@ -4,11 +4,20 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { BAG_STORAGE_KEY, MAX_BAG_QUANTITY, changeBagQuantity, parseBag, type BagLine } from "../shopping-bag";
+import { useAuth } from "./auth-context";
+import {
+  addFavorite,
+  loadFavoriteIds,
+  parseFavoriteIds,
+  removeFavorite,
+  visibleFavoriteIds,
+} from "./favorites";
 import { supabase } from "./supabase";
 
 const WISHLIST_STORAGE_KEY = "elixir-wishlist-v1";
@@ -50,6 +59,8 @@ type CartState = {
   lines: BagLine[];
   cartCount: number;
   wishlist: number[];
+  wishlistLoading: boolean;
+  wishlistError: string;
   search: string;
   storageError: string;
   setSearch: (value: string) => void;
@@ -57,7 +68,7 @@ type CartState = {
   changeQuantity: (productId: number, delta: number) => void;
   removeFromBag: (productId: number) => void;
   clearBag: () => void;
-  toggleWishlist: (productId: number) => void;
+  toggleWishlist: (productId: number) => Promise<boolean>;
 };
 
 const CartContext = createContext<CartState | null>(null);
@@ -72,9 +83,7 @@ function readLocal<T>(key: string, fallback: T): T {
 }
 
 function readWishlist(): number[] {
-  const saved = readLocal<unknown>(WISHLIST_STORAGE_KEY, []);
-  if (!Array.isArray(saved)) return [];
-  return [...new Set(saved.filter((id): id is number => typeof id === "number" && Number.isSafeInteger(id)))];
+  return parseFavoriteIds(readLocal<unknown>(WISHLIST_STORAGE_KEY, []));
 }
 
 async function fetchProducts(): Promise<StoreProduct[]> {
@@ -118,12 +127,22 @@ export function useStoreProducts() {
 }
 
 export function StoreProvider({ children }: { children: ReactNode }) {
+  const { user, loading: authLoading } = useAuth();
+  const userId = user?.id ?? null;
   const [lines, setLines] = useState<BagLine[]>(() =>
     parseBag(readLocal<unknown>(BAG_STORAGE_KEY, [])),
   );
-  const [wishlist, setWishlist] = useState<number[]>(readWishlist);
+  const [guestWishlist, setGuestWishlist] = useState<number[]>(readWishlist);
+  const [accountWishlist, setAccountWishlist] = useState<{
+    userId: string;
+    ids: number[];
+  } | null>(null);
+  const [wishlistLoading, setWishlistLoading] = useState(true);
+  const [wishlistError, setWishlistError] = useState("");
   const [search, setSearch] = useState("");
   const [storageError, setStorageError] = useState("");
+  const wishlistLocks = useRef(new Set<string>());
+  const wishlist = visibleFavoriteIds(authLoading, userId, accountWishlist, guestWishlist);
 
   useEffect(() => {
     try {
@@ -135,12 +154,44 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [lines]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(WISHLIST_STORAGE_KEY, JSON.stringify(wishlist));
-    } catch {
-      // Wishlist is a convenience; a storage failure should not break shopping.
+    let active = true;
+    if (authLoading) {
+      setWishlistLoading(true);
+      return () => { active = false; };
     }
-  }, [wishlist]);
+    if (!userId) {
+      setAccountWishlist(null);
+      setWishlistLoading(false);
+      setWishlistError("");
+      return () => { active = false; };
+    }
+
+    setWishlistLoading(true);
+    setWishlistError("");
+    void loadFavoriteIds(supabase, userId)
+      .then((ids) => {
+        if (active) setAccountWishlist({ userId, ids });
+      })
+      .catch(() => {
+        if (active) {
+          setAccountWishlist(null);
+          setWishlistError("تعذّر تحميل مفضلات حسابكِ من Supabase. أعيدي تحميل الصفحة للمحاولة.");
+        }
+      })
+      .finally(() => {
+        if (active) setWishlistLoading(false);
+      });
+    return () => { active = false; };
+  }, [authLoading, userId]);
+
+  useEffect(() => {
+    if (authLoading || userId) return;
+    try {
+      localStorage.setItem(WISHLIST_STORAGE_KEY, JSON.stringify(guestWishlist));
+    } catch {
+      // Keep guest shopping usable even when browser storage is unavailable.
+    }
+  }, [authLoading, guestWishlist, userId]);
 
   const addToBag = useCallback((productId: number) => {
     const current = lines.find((line) => line.productId === productId)?.quantity ?? 0;
@@ -159,19 +210,67 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   const clearBag = useCallback(() => setLines([]), []);
 
-  const toggleWishlist = useCallback((productId: number) => {
-    setWishlist((old) =>
-      old.includes(productId)
-        ? old.filter((id) => id !== productId)
-        : [...old, productId],
-    );
-  }, []);
+  const toggleWishlist = useCallback(async (productId: number): Promise<boolean> => {
+    setWishlistError("");
+    if (authLoading) {
+      setWishlistError("جارٍ التحقق من حسابكِ. حاولي مرة أخرى بعد اكتمال التحميل.");
+      return false;
+    }
+
+    if (!userId) {
+      setGuestWishlist((old) =>
+        old.includes(productId)
+          ? old.filter((id) => id !== productId)
+          : [...old, productId],
+      );
+      return true;
+    }
+
+    const current = accountWishlist;
+    if (!current || current.userId !== userId) {
+      setWishlistError(
+        wishlistLoading
+          ? "جارٍ تحميل مفضلات حسابكِ. حاولي مرة أخرى بعد اكتمال التحميل."
+          : "تعذّر تحميل مفضلات حسابكِ. أعيدي تحميل الصفحة للمحاولة.",
+      );
+      return false;
+    }
+
+    const lock = `${userId}:${productId}`;
+    if (wishlistLocks.current.has(lock)) return false;
+    wishlistLocks.current.add(lock);
+    const alreadySaved = current.ids.includes(productId);
+    try {
+      if (alreadySaved) {
+        await removeFavorite(supabase, userId, productId);
+      } else {
+        await addFavorite(supabase, userId, productId);
+      }
+      setAccountWishlist((previous) => {
+        if (!previous || previous.userId !== userId) return previous;
+        return {
+          userId,
+          ids: alreadySaved
+            ? previous.ids.filter((id) => id !== productId)
+            : [...new Set([...previous.ids, productId])],
+        };
+      });
+      return true;
+    } catch {
+      setWishlistError("تعذّر حفظ التغيير في المفضلة. تحققي من الاتصال وحاولي مرة أخرى.");
+      return false;
+    } finally {
+      wishlistLocks.current.delete(lock);
+    }
+  }, [accountWishlist, authLoading, userId, wishlistLoading]);
 
   const value = useMemo(
     () => ({
       lines,
       cartCount: lines.reduce((total, line) => total + line.quantity, 0),
       wishlist,
+      wishlistLoading,
+      wishlistError,
       search,
       storageError,
       setSearch,
@@ -191,6 +290,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       storageError,
       toggleWishlist,
       wishlist,
+      wishlistError,
+      wishlistLoading,
     ],
   );
 
