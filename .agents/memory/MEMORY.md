@@ -1,2 +1,3 @@
 - [Elixir product presentation](elixir-product-presentation.md) — keep names beside images and separate campaign branding from unverified packaging.
 - [Elixir commerce approvals](elixir-commerce.md) — Supabase holds the approved KWD catalog; guest checkout needs explicit schema and security approval.
+- [Supabase MCP migrations](supabase-mcp-migrations.md) — verify remote migration history after applying; its recorded version may differ from the local filename timestamp.
