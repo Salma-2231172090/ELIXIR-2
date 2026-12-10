@@ -3,6 +3,8 @@ import { Link, useLocation, useParams } from "wouter";
 import { ArrowUpLeft, Check, MailCheck, ShieldCheck, ShoppingBag } from "lucide-react";
 import { PageIntro } from "../components/storefront";
 import { formatKwd, productImageUrl } from "../lib/store-context";
+import { formatProductCount, formatStoreDate } from "../lib/i18n";
+import { useLanguage } from "../lib/i18n-context";
 import {
   loadGuestOrder,
   loadGuestOrders,
@@ -27,19 +29,21 @@ function GuestPageTitle({
   title: string;
   description: string;
 }) {
+  const { language } = useLanguage();
   useEffect(() => {
-    document.title = `${title} | إكسير ELIXIR`;
+    document.title = `${title} | ${language === "ar" ? "إكسير ELIXIR" : "ELIXIR"}`;
     const meta =
       document.querySelector('meta[name="description"]') ??
       document.createElement("meta");
     meta.setAttribute("name", "description");
     meta.setAttribute("content", description);
     document.head.appendChild(meta);
-  }, [title, description]);
+  }, [description, language, title]);
   return null;
 }
 
 export function GuestOrdersPage() {
+  const { language, t } = useLanguage();
   const [, navigate] = useLocation();
   const [verifying, setVerifying] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -69,11 +73,7 @@ export function GuestOrdersPage() {
           return;
         } catch (err) {
           if (!alive) return;
-          setError(
-            err instanceof Error
-              ? err.message
-              : "رابط التحقق غير صالح أو منتهي الصلاحية.",
-          );
+          setError(t(err instanceof Error ? err.message : "رابط التحقق غير صالح أو منتهي الصلاحية."));
           setVerifying(false);
           setLoading(false);
           return;
@@ -87,9 +87,7 @@ export function GuestOrdersPage() {
         setOrders(result.orders);
       } catch (err) {
         if (!alive) return;
-        setError(
-          err instanceof Error ? err.message : "تعذّر تحميل طلبات الضيف.",
-        );
+        setError(t(err instanceof Error ? err.message : "تعذّر تحميل طلبات الضيف."));
       } finally {
         if (alive) setLoading(false);
       }
@@ -99,7 +97,7 @@ export function GuestOrdersPage() {
     return () => {
       alive = false;
     };
-  }, [navigate]);
+  }, [navigate, t]);
 
   const handleLogout = async () => {
     setBusy(true);
@@ -108,11 +106,9 @@ export function GuestOrdersPage() {
       const msg = await logoutGuest();
       setAuthenticated(false);
       setOrders([]);
-      setStatus(msg);
+      setStatus(t(msg));
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "تعذّر إنهاء جلسة الضيف.",
-      );
+      setError(t(err instanceof Error ? err.message : "تعذّر إنهاء جلسة الضيف."));
     } finally {
       setBusy(false);
     }
@@ -121,13 +117,13 @@ export function GuestOrdersPage() {
   return (
     <section className="sx-page sx-account">
       <GuestPageTitle
-        title="طلبات الضيوف"
-        description="عرض طلبات إكسير التجريبية للضيوف بعد التحقق من البريد الإلكتروني."
+        title={t("طلبات الضيوف")}
+        description={t("عرض طلبات إكسير التجريبية للضيوف بعد التحقق من البريد الإلكتروني.")}
       />
       <PageIntro
-        eyebrow="مساحة الضيوف المحمية"
-        title="طلباتكِ كضيفة"
-        description="تُعرض تفاصيل طلبات الضيوف فقط بعد تأكيد ملكية البريد الإلكتروني عبر رابط التحقق لمرة واحدة."
+        eyebrow={t("مساحة الضيوف المحمية")}
+        title={t("طلباتكِ كضيفة")}
+        description={t("تُعرض تفاصيل طلبات الضيوف فقط بعد تأكيد ملكية البريد الإلكتروني عبر رابط التحقق لمرة واحدة.")}
       />
 
       {verifying || loading ? (
@@ -135,19 +131,18 @@ export function GuestOrdersPage() {
       ) : error ? (
         <div className="sx-state" role="alert" data-testid="status-guest-orders-error">
           <ShieldCheck />
-          <h2>تعذّر التحقق من الجلسة</h2>
+          <h2>{t("تعذّر التحقق من الجلسة")}</h2>
           <p>{error}</p>
           <Link href="/checkout" className="sx-button" data-testid="link-guest-retry-checkout">
-            العودة إلى إتمام الطلب
+            {t("العودة إلى إتمام الطلب")}
           </Link>
         </div>
       ) : !authenticated ? (
         <div className="sx-state" data-testid="status-guest-unauthenticated">
           <MailCheck />
-          <h2>التحقق من البريد مطلوب</h2>
+          <h2>{t("التحقق من البريد مطلوب")}</h2>
           <p>
-            لحماية خصوصيتكِ، لا تُعرض طلبات الضيوف برقم الطلب أو البريد وحده.
-            افتحي رابط التحقق المُرسل إلى بريدكِ الإلكتروني، أو سجّلي الدخول بحسابكِ.
+            {t("لحماية خصوصيتكِ، لا تُعرض طلبات الضيوف برقم الطلب أو البريد وحده. افتحي رابط التحقق المُرسل إلى بريدكِ الإلكتروني، أو سجّلي الدخول بحسابكِ.")}
           </p>
           {status && (
             <p role="status" data-testid="status-guest-logout">
@@ -156,10 +151,10 @@ export function GuestOrdersPage() {
           )}
           <div className="sx-state-actions">
             <Link href="/checkout" className="sx-button" data-testid="link-guest-to-checkout">
-              إتمام طلب جديد
+              {t("إتمام طلب جديد")}
             </Link>
             <Link href="/account" className="sx-text-button" data-testid="link-guest-to-account">
-              الدخول إلى حسابي <ArrowUpLeft size={15} />
+              {t("الدخول إلى حسابي")} <ArrowUpLeft size={15} />
             </Link>
           </div>
         </div>
@@ -167,9 +162,9 @@ export function GuestOrdersPage() {
         <div className="sx-account-content">
           <div className="sx-account-bar">
             <div>
-              <span className="sx-eyebrow">جلسة ضيف موثّقة</span>
+                <span className="sx-eyebrow">{t("جلسة ضيف موثّقة")}</span>
               <strong data-testid="text-guest-session-email">
-                {orders[0]?.customer_email ?? "بريدكِ الموثّق"}
+                {orders[0]?.customer_email ?? t("بريدكِ الموثّق")}
               </strong>
             </div>
             <button
@@ -178,25 +173,25 @@ export function GuestOrdersPage() {
               disabled={busy}
               data-testid="button-guest-logout"
             >
-              إنهاء جلسة الضيف
+              {t("إنهاء جلسة الضيف")}
             </button>
           </div>
 
           <div className="sx-orders-heading">
             <div>
-              <span className="sx-eyebrow">سجل طلبات الضيف</span>
-              <h2>طلباتكِ التجريبية</h2>
+              <span className="sx-eyebrow">{t("سجل طلبات الضيف")}</span>
+              <h2>{t("طلباتكِ التجريبية")}</h2>
             </div>
             <Link href="/products" className="sx-text-button" data-testid="link-guest-shop">
-              تسوّقي الآن <ArrowUpLeft size={15} />
+              {t("تسوّقي الآن")} <ArrowUpLeft size={15} />
             </Link>
           </div>
 
           {orders.length === 0 ? (
             <div className="sx-state sx-small-state">
               <ShoppingBag />
-              <h3>لا توجد طلبات موثّقة بعد</h3>
-              <p>ستظهر طلباتكِ هنا فور تأكيد البريد الإلكتروني.</p>
+              <h3>{t("لا توجد طلبات موثّقة بعد")}</h3>
+              <p>{t("ستظهر طلباتكِ هنا فور تأكيد البريد الإلكتروني.")}</p>
             </div>
           ) : (
             <div className="sx-orders-list" data-testid="list-guest-orders">
@@ -209,13 +204,13 @@ export function GuestOrdersPage() {
                 >
                   <div>
                     <small>
-                      طلب ضيف تجريبي ·{" "}
-                      {new Date(order.created_at).toLocaleDateString("ar-KW")}
+                      {t("طلب ضيف تجريبي")} ·{" "}
+                      {formatStoreDate(order.created_at, language)}
                     </small>
-                    <strong>{order.order_items.length} منتجات</strong>
+                    <strong>{formatProductCount(order.order_items.length, language)}</strong>
                   </div>
-                  <b>{formatKwd(order.total)}</b>
-                  <span className="sx-status-pill">تم الاستلام</span>
+                  <b>{formatKwd(order.total, language)}</b>
+                  <span className="sx-status-pill">{t("تم الاستلام")}</span>
                   <ArrowUpLeft size={17} />
                 </Link>
               ))}
@@ -229,6 +224,7 @@ export function GuestOrdersPage() {
 
 export function GuestOrderDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const { language, t } = useLanguage();
   const [, navigate] = useLocation();
   const [order, setOrder] = useState<GuestOrder | null>(null);
   const [error, setError] = useState("");
@@ -246,9 +242,7 @@ export function GuestOrderDetailPage() {
       .catch((err) => {
         if (alive) {
           setError(
-            err instanceof Error
-              ? err.message
-              : "هذا الطلب خاص بصاحبته ولا يُعرض برقم الطلب وحده.",
+            t(err instanceof Error ? err.message : "هذا الطلب خاص بصاحبته ولا يُعرض برقم الطلب وحده."),
           );
         }
       })
@@ -258,11 +252,15 @@ export function GuestOrderDetailPage() {
     return () => {
       alive = false;
     };
-  }, [id]);
+  }, [id, t]);
 
   if (loading) {
     return (
       <section className="sx-page">
+        <GuestPageTitle
+          title={t("تفاصيل طلب الضيف")}
+          description={t("تفاصيل طلب إكسير التجريبي للضيف.")}
+        />
         <div className="sx-detail-skeleton" />
       </section>
     );
@@ -272,19 +270,19 @@ export function GuestOrderDetailPage() {
     return (
       <section className="sx-page">
         <GuestPageTitle
-          title="تفاصيل طلب الضيف"
-          description="تفاصيل طلب إكسير التجريبي للضيف."
+          title={t("تفاصيل طلب الضيف")}
+          description={t("تفاصيل طلب إكسير التجريبي للضيف.")}
         />
         <div className="sx-state" role="alert" data-testid="status-guest-order-error">
           <ShieldCheck />
-          <h1>تعذّر عرض الطلب</h1>
-          <p>{error || "لم نعثر على هذا الطلب ضمن جلستكِ الحالية."}</p>
+          <h1>{t("تعذّر عرض الطلب")}</h1>
+          <p>{error || t("لم نعثر على هذا الطلب ضمن جلستكِ الحالية.")}</p>
           <button
             className="sx-text-button"
             onClick={() => navigate("/guest-orders")}
             data-testid="button-guest-orders-back"
           >
-            العودة إلى طلبات الضيوف
+            {t("العودة إلى طلبات الضيوف")}
           </button>
         </div>
       </section>
@@ -294,21 +292,21 @@ export function GuestOrderDetailPage() {
   return (
     <section className="sx-page sx-order-detail">
       <GuestPageTitle
-        title="تم استلام طلب الضيف"
-        description="تفاصيل طلبكِ التجريبي من إكسير."
+        title={t("تم استلام طلب الضيف")}
+        description={t("تفاصيل طلبكِ التجريبي من إكسير.")}
       />
       <div className="sx-order-success">
         <div className="sx-success-mark">
           <Check />
         </div>
         <span className="sx-eyebrow">
-          طلب ضيف تجريبي ·{" "}
-          {new Date(order.created_at).toLocaleDateString("ar-KW")}
+          {t("طلب ضيف تجريبي")} ·{" "}
+          {formatStoreDate(order.created_at, language)}
         </span>
-        <h1>وصلنا طلبكِ</h1>
-        <p>تم تأكيد بريدكِ وتسجيل الطلب للتجربة. لا يوجد دفع إلكتروني أو خصم للمخزون.</p>
+        <h1>{t("وصلنا طلبكِ")}</h1>
+        <p>{t("تم تأكيد بريدكِ وتسجيل الطلب للتجربة. لا يوجد دفع إلكتروني أو خصم للمخزون.")}</p>
         <span className="sx-order-id" data-testid="text-guest-order-id">
-          رقم الطلب · {order.id}
+          {t("رقم الطلب ·")} {order.id}
         </span>
       </div>
 
@@ -327,31 +325,31 @@ export function GuestOrderDetailPage() {
               <div>
                 <strong>{item.product_name_ar}</strong>
                 <small>
-                  {formatKwd(item.unit_price)} × {item.quantity}
+                  {formatKwd(item.unit_price, language)} × {item.quantity}
                 </small>
               </div>
-              <b>{formatKwd(item.line_total)}</b>
+              <b>{formatKwd(item.line_total, language)}</b>
             </article>
           ))}
         </div>
 
         <aside className="sx-order-summary">
-          <span className="sx-eyebrow">ملخص الطلب</span>
+          <span className="sx-eyebrow">{t("ملخص الطلب")}</span>
           <div>
-            <span>المجموع الفرعي</span>
-            <b>{formatKwd(order.subtotal)}</b>
+            <span>{t("المجموع الفرعي")}</span>
+            <b>{formatKwd(order.subtotal, language)}</b>
           </div>
           <div>
-            <span>الشحن</span>
-            <b>{formatKwd(order.shipping_total)}</b>
+            <span>{t("الشحن")}</span>
+            <b>{formatKwd(order.shipping_total, language)}</b>
           </div>
           <hr />
           <div className="sx-summary-total">
-            <span>الإجمالي</span>
-            <b data-testid="text-guest-order-total">{formatKwd(order.total)}</b>
+            <span>{t("الإجمالي")}</span>
+            <b data-testid="text-guest-order-total">{formatKwd(order.total, language)}</b>
           </div>
           <div className="sx-delivery-data">
-            <b>التوصيل إلى</b>
+            <b>{t("التوصيل إلى")}</b>
             <span>{order.customer_name}</span>
             <span dir="ltr">{order.customer_email}</span>
             <span dir="ltr">{order.phone}</span>
@@ -366,7 +364,7 @@ export function GuestOrderDetailPage() {
         className="sx-text-button"
         data-testid="link-back-guest-orders"
       >
-        العودة إلى طلبات الضيوف <ArrowUpLeft size={15} />
+        {t("العودة إلى طلبات الضيوف")} <ArrowUpLeft size={15} />
       </Link>
     </section>
   );

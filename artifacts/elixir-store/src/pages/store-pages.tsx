@@ -15,36 +15,50 @@ import { createDemoOrder, loadMyOrder, loadMyOrders, type DemoOrder } from "../l
 import { submitGuestOrder, type GuestOrderSubmission } from "../lib/guest-orders";
 import { CatalogGrid, PageIntro } from "../components/storefront";
 import { bagTotal } from "../shopping-bag";
+import { formatProductCount, formatStoreDate, type Language } from "../lib/i18n";
+import { useLanguage } from "../lib/i18n-context";
 
-const checkoutSchema = z.object({
-  customerName: z.string().trim().min(2, "اكتبي الاسم الكامل.").max(100, "الاسم طويل جداً."),
-  phone: z.string().trim().min(7, "أدخلي رقم هاتف صحيحاً.").max(32, "رقم الهاتف طويل جداً."),
-  deliveryAddress: z.string().trim().min(5, "أدخلي عنوان التوصيل.").max(500, "العنوان طويل جداً."),
-  notes: z.string().max(1000, "الملاحظات طويلة جداً."),
-});
+type Translator = (value: string) => string;
+type CheckoutValues = { customerName: string; phone: string; deliveryAddress: string; notes: string };
+type GuestCheckoutValues = CheckoutValues & { customerEmail: string };
+type AccountFormValues = { email: string; password: string; name?: string };
 
-const guestCheckoutSchema = checkoutSchema.extend({
-  customerEmail: z.string().trim().email("أدخلي بريداً إلكترونياً صحيحاً.").max(254, "البريد الإلكتروني طويل جداً."),
-});
+function createCheckoutSchema(t: Translator) {
+  return z.object({
+    customerName: z.string().trim().min(2, t("اكتبي الاسم الكامل.")).max(100, t("الاسم طويل جداً.")),
+    phone: z.string().trim().min(7, t("أدخلي رقم هاتف صحيحاً.")).max(32, t("رقم الهاتف طويل جداً.")),
+    deliveryAddress: z.string().trim().min(5, t("أدخلي عنوان التوصيل.")).max(500, t("العنوان طويل جداً.")),
+    notes: z.string().max(1000, t("الملاحظات طويلة جداً.")),
+  });
+}
 
-const accountFormShape = z.object({
-  email: z.string().trim().email("أدخلي بريداً إلكترونياً صحيحاً."),
-  password: z.string().min(6, "كلمة المرور يجب ألا تقل عن ٦ أحرف.").max(72, "كلمة المرور طويلة جداً."),
-  name: z.string().optional(),
-});
-type AccountFormValues = z.infer<typeof accountFormShape>;
+function createGuestCheckoutSchema(t: Translator) {
+  return createCheckoutSchema(t).extend({
+    customerEmail: z.string().trim().email(t("أدخلي بريداً إلكترونياً صحيحاً.")).max(254, t("البريد الإلكتروني طويل جداً.")),
+  });
+}
+
+function createAccountFormShape(t: Translator) {
+  return z.object({
+    email: z.string().trim().email(t("أدخلي بريداً إلكترونياً صحيحاً.")),
+    password: z.string().min(6, t("كلمة المرور يجب ألا تقل عن ٦ أحرف.")).max(72, t("كلمة المرور طويلة جداً.")),
+    name: z.string().optional(),
+  });
+}
 
 // Use the verified public deployment rather than a temporary Replit preview.
 const AUTH_CONFIRMATION_REDIRECT_URL = "https://elixir-redesign.replit.app";
 
 function PageTitle({ title, description }: { title: string; description: string }) {
-  useEffect(() => { document.title = `${title} | إكسير ELIXIR`; const meta = document.querySelector('meta[name="description"]') ?? document.createElement("meta"); meta.setAttribute("name", "description"); meta.setAttribute("content", description); document.head.appendChild(meta); }, [title, description]);
+  const { language } = useLanguage();
+  useEffect(() => { document.title = `${title} | ${language === "ar" ? "إكسير ELIXIR" : "ELIXIR"}`; const meta = document.querySelector('meta[name="description"]') ?? document.createElement("meta"); meta.setAttribute("name", "description"); meta.setAttribute("content", description); document.head.appendChild(meta); }, [description, language, title]);
   return null;
 }
 
 export function ProductsPage() {
   const { data: products, isLoading, isError, refetch } = useStoreProducts();
   const { search, wishlist, wishlistLoading } = useStoreCart();
+  const { language, t } = useLanguage();
   const [category, setCategory] = useState("الكل");
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [location] = useLocation();
@@ -52,65 +66,69 @@ export function ProductsPage() {
   const categories = useMemo(() => ["الكل", ...Array.from(new Set<string>((products ?? []).map((item: StoreProduct) => item.category)))], [products]);
   const filtered = (products ?? []).filter((item: StoreProduct) => {
     const q = search.trim().toLocaleLowerCase();
-    const matches = `${item.name} ${item.type} ${item.category} ${item.description} ${item.ingredients} ${item.skin.join(" ")}`.toLocaleLowerCase().includes(q);
+    const matches = `${item.name} ${item.type} ${t(item.type)} ${item.category} ${t(item.category)} ${item.description} ${item.ingredients} ${item.skin.map(t).join(" ")} ${item.concern.map(t).join(" ")}`.toLocaleLowerCase().includes(q);
     return matches && (category === "الكل" || item.category === category) && (!favoritesOnly || wishlist.includes(item.id));
   });
   return <section className="sx-page sx-catalog">
-    <PageTitle title="المجموعة" description="اكتشفي مجموعة إكسير للعناية اليومية بالبشرة، بتركيبات ومكونات مختارة بعناية." />
-    <PageIntro eyebrow="اختيارات إكسير · الكويت" title={favoritesOnly ? "اختياراتكِ المحببة" : "عناية، من القلب."} description="تركيبات نقية ترافق كل خطوة في طقسكِ اليومي." />
-    <div className="sx-catalog-controls"><div className="sx-category-tabs" role="tablist" aria-label="تصفية المنتجات">{categories.map(item => <button key={item} role="tab" aria-selected={item === category} className={item === category ? "active" : ""} onClick={() => setCategory(item)} data-testid={`button-category-${item}`}>{item}</button>)}</div><span data-testid="text-catalog-count">{filtered.length} منتجات</span></div>
-    {isLoading ? <div className="sx-skeleton-list" aria-label="جارٍ تحميل المنتجات">{[1,2,3].map(n => <div className="sx-skeleton-row" key={n}><div /><span /><span /></div>)}</div>
-      : isError ? <div className="sx-state sx-error" role="alert"><h2>تعذّر تحميل المجموعة</h2><p>تحققي من اتصالكِ ثم حاولي مجدداً.</p><button className="sx-button" onClick={() => void refetch()} disabled={false} data-testid="button-retry-products">إعادة المحاولة</button></div>
-      : !products?.length ? <div className="sx-state"><ShoppingBag /><h2>المجموعة غير متاحة حالياً</h2><p>ستظهر اختيارات إكسير هنا قريباً.</p></div>
-      : favoritesOnly && wishlistLoading ? <div className="sx-state" aria-label="جار تحميل المفضلة">جار تحميل مفضلاتكِ…</div>
-      : filtered.length ? <CatalogGrid products={filtered} /> : <div className="sx-state"><Heart /><h2>{favoritesOnly ? "لم تحفظي منتجات بعد" : "لم نعثر على ما تبحثين عنه"}</h2><p>{favoritesOnly ? "اختاري رمز القلب بجانب أي منتج ليظهر هنا." : "جرّبي كلمة أخرى أو اختاري فئة مختلفة."}</p><button className="sx-text-button" onClick={() => { setCategory("الكل"); if (favoritesOnly) setFavoritesOnly(false); }} data-testid="button-clear-filters">عرض المجموعة كاملة</button></div>}
-    <div className="sx-catalog-note"><span>01 / 03</span><p>مكونات مختارة بعناية، لأن بشرتكِ تستحق أن تعرف ما تضعينه عليها.</p><span>صُنع بعناية في الكويت</span></div>
+    <PageTitle title={t("المجموعة")} description={t("اكتشفي مجموعة إكسير للعناية اليومية بالبشرة، بتركيبات ومكونات مختارة بعناية.")} />
+    <PageIntro eyebrow={t("اختيارات إكسير · الكويت")} title={favoritesOnly ? t("اختياراتكِ المحببة") : t("عناية، من القلب.")} description={t("تركيبات نقية ترافق كل خطوة في طقسكِ اليومي.")} />
+    <div className="sx-catalog-controls"><div className="sx-category-tabs" role="tablist" aria-label={t("تصفية المنتجات")}>{categories.map(item => <button key={item} role="tab" aria-selected={item === category} className={item === category ? "active" : ""} onClick={() => setCategory(item)} data-testid={`button-category-${item}`}>{t(item)}</button>)}</div><span data-testid="text-catalog-count">{formatProductCount(filtered.length, language)}</span></div>
+    {isLoading ? <div className="sx-skeleton-list" aria-label={t("جارٍ تحميل المنتجات")}>{[1,2,3].map(n => <div className="sx-skeleton-row" key={n}><div /><span /><span /></div>)}</div>
+      : isError ? <div className="sx-state sx-error" role="alert"><h2>{t("تعذّر تحميل المجموعة")}</h2><p>{t("تحققي من اتصالكِ ثم حاولي مجدداً.")}</p><button className="sx-button" onClick={() => void refetch()} disabled={false} data-testid="button-retry-products">{t("إعادة المحاولة")}</button></div>
+      : !products?.length ? <div className="sx-state"><ShoppingBag /><h2>{t("المجموعة غير متاحة حالياً")}</h2><p>{t("ستظهر اختيارات إكسير هنا قريباً.")}</p></div>
+      : favoritesOnly && wishlistLoading ? <div className="sx-state" aria-label={t("جار تحميل المفضلة")}>{t("جار تحميل مفضلاتكِ…")}</div>
+      : filtered.length ? <CatalogGrid products={filtered} /> : <div className="sx-state"><Heart /><h2>{favoritesOnly ? t("لم تحفظي منتجات بعد") : t("لم نعثر على ما تبحثين عنه")}</h2><p>{favoritesOnly ? t("اختاري رمز القلب بجانب أي منتج ليظهر هنا.") : t("جرّبي كلمة أخرى أو اختاري فئة مختلفة.")}</p><button className="sx-text-button" onClick={() => { setCategory("الكل"); if (favoritesOnly) setFavoritesOnly(false); }} data-testid="button-clear-filters">{t("عرض المجموعة كاملة")}</button></div>}
+    <div className="sx-catalog-note"><span>01 / 03</span><p>{t("مكونات مختارة بعناية، لأن بشرتكِ تستحق أن تعرف ما تضعينه عليها.")}</p><span>{t("صُنع بعناية في الكويت")}</span></div>
   </section>;
 }
 
 export function ProductDetailPage() {
+  const { t } = useLanguage();
   const { id } = useParams<{ id: string }>();
   const { data: products, isLoading, isError, refetch } = useStoreProducts();
   const { addToBag, wishlist, toggleWishlist } = useStoreCart();
   const product = products?.find(item => item.id === Number(id));
-  if (isLoading) return <section className="sx-page"><PageIntro eyebrow="إكسير" title="لحظة من فضلكِ" description="نحضّر تفاصيل المنتج."/><div className="sx-detail-skeleton" /></section>;
-  if (isError) return <section className="sx-page"><div className="sx-state sx-error"><h1>تعذّر تحميل المنتج</h1><button onClick={() => void refetch()} className="sx-button" data-testid="button-retry-product">إعادة المحاولة</button></div></section>;
-  if (!product) return <section className="sx-page"><div className="sx-state"><h1>لم نعثر على هذا المنتج</h1><Link href="/products" className="sx-text-button" data-testid="link-back-catalog">العودة إلى المجموعة</Link></div></section>;
+  if (isLoading) return <section className="sx-page"><PageTitle title={t("تفاصيل المنتج")} description={t("نحضّر تفاصيل المنتج.")}/><PageIntro eyebrow={t("إكسير")} title={t("لحظة من فضلكِ")} description={t("نحضّر تفاصيل المنتج.")}/><div className="sx-detail-skeleton" /></section>;
+  if (isError) return <section className="sx-page"><PageTitle title={t("تفاصيل المنتج")} description={t("تعذّر تحميل المنتج")}/><div className="sx-state sx-error"><h1>{t("تعذّر تحميل المنتج")}</h1><button onClick={() => void refetch()} className="sx-button" data-testid="button-retry-product">{t("إعادة المحاولة")}</button></div></section>;
+  if (!product) return <section className="sx-page"><PageTitle title={t("تفاصيل المنتج")} description={t("لم نعثر على هذا المنتج")}/><div className="sx-state"><h1>{t("لم نعثر على هذا المنتج")}</h1><Link href="/products" className="sx-text-button" data-testid="link-back-catalog">{t("العودة إلى المجموعة")}</Link></div></section>;
   return <ProductDetail product={product} favorite={wishlist.includes(product.id)} add={() => addToBag(product.id)} toggle={() => toggleWishlist(product.id)} />;
 }
 function ProductDetail({ product, favorite, add, toggle }: { product: StoreProduct; favorite: boolean; add: () => boolean; toggle: () => Promise<boolean> }) {
+  const { language, t } = useLanguage();
   const [notice, setNotice] = useState("");
   return <section className="sx-page sx-detail">
     <PageTitle title={product.name} description={product.description} />
-    <Link href="/products" className="sx-back-link" data-testid="link-back-products"><ArrowRight size={16}/> العودة إلى المجموعة</Link>
+    <Link href="/products" className="sx-back-link" data-testid="link-back-products"><ArrowRight size={16}/> {t("العودة إلى المجموعة")}</Link>
     <div className="sx-detail-layout"><div className="sx-detail-image"><img src={productImageUrl(product.image)} alt={product.name} data-testid={`img-detail-${product.id}`} /><span>ELIXIR · KUWAIT</span></div>
-      <div className="sx-detail-copy"><span className="sx-eyebrow">{product.type} / {product.category}</span><h1 data-testid={`text-detail-name-${product.id}`}>{product.name}</h1><p className="sx-detail-description">{product.description}</p><strong className="sx-detail-price" data-testid={`text-detail-price-${product.id}`}>{formatKwd(product.price)}</strong><div className="sx-detail-actions"><button className="sx-button" onClick={() => setNotice(add() ? "أُضيف إلى سلتكِ" : "وصلتِ إلى الحد الأقصى لهذا المنتج")} data-testid={`button-detail-add-${product.id}`}>أضيفي إلى السلة <ShoppingBag size={17}/></button><button className={`sx-heart sx-detail-heart ${favorite ? "is-active" : ""}`} onClick={() => { void toggle(); }} aria-label={favorite ? "إزالة من المفضلة" : "إضافة إلى المفضلة"} data-testid={`button-detail-favorite-${product.id}`}><Heart /></button></div>
+      <div className="sx-detail-copy"><span className="sx-eyebrow">{t(product.type)} / {t(product.category)}</span><h1 data-testid={`text-detail-name-${product.id}`}>{product.name}</h1><p className="sx-detail-description">{product.description}</p><strong className="sx-detail-price" data-testid={`text-detail-price-${product.id}`}>{formatKwd(product.price, language)}</strong><div className="sx-detail-actions"><button className="sx-button" onClick={() => setNotice(add() ? t("أُضيف إلى سلتكِ") : t("وصلتِ إلى الحد الأقصى لهذا المنتج"))} data-testid={`button-detail-add-${product.id}`}>{t("أضيفي إلى السلة")} <ShoppingBag size={17}/></button><button className={`sx-heart sx-detail-heart ${favorite ? "is-active" : ""}`} onClick={() => { void toggle(); }} aria-label={favorite ? t("إزالة من المفضلة") : t("إضافة إلى المفضلة")} data-testid={`button-detail-favorite-${product.id}`}><Heart /></button></div>
       {notice && <p className="sx-add-feedback" role="status" data-testid={`status-detail-add-${product.id}`}>{notice}</p>}
-      <div className="sx-detail-facts"><Fact title="يلائم" text={product.skin.length ? `بشرة ${product.skin.join("، ")}` : "جميع أنواع البشرة"} /><Fact title="للعناية بـ" text={product.concern.length ? product.concern.join("، ") : product.category} /><Fact title="المكونات" text={product.ingredients} /><Fact title="طريقة الاستخدام" text={product.use} /></div>
-      <p className="sx-availability" data-testid={`status-availability-${product.id}`}>{product.available ? "متوفر للطلب التجريبي" : "المخزون غير متاح · يمكن إضافته للطلب التجريبي"} · لا يتم خصم أي مبلغ</p></div>
+      <div className="sx-detail-facts"><Fact title={t("يلائم")} text={product.skin.length ? `${t("بشرة")} ${product.skin.map(t).join(language === "ar" ? "، " : ", ")}` : t("جميع أنواع البشرة")} /><Fact title={t("للعناية بـ")} text={product.concern.length ? product.concern.map(t).join(language === "ar" ? "، " : ", ") : t(product.category)} /><Fact title={t("المكونات")} text={product.ingredients} /><Fact title={t("طريقة الاستخدام")} text={product.use} /></div>
+      <p className="sx-availability" data-testid={`status-availability-${product.id}`}>{product.available ? t("متوفر للطلب التجريبي") : t("المخزون غير متاح · يمكن إضافته للطلب التجريبي")} · {t("لا يتم خصم أي مبلغ")}</p></div>
     </div>
   </section>;
 }
 function Fact({ title, text }: { title: string; text: string }) { return <details className="sx-fact" open data-testid={`details-product-${title}`}><summary data-testid={`summary-product-${title}`}>{title}<ChevronDown size={16}/></summary><p data-testid={`text-product-${title}`}>{text}</p></details>; }
 
 export function CartPage() {
+  const { language, t } = useLanguage();
   const { lines, changeQuantity, removeFromBag, clearBag, storageError } = useStoreCart();
   const { data: products = [], isLoading, isError, refetch } = useStoreProducts();
-  if (isLoading) return <section className="sx-page"><PageIntro eyebrow="اختياراتكِ" title="سلتكِ" description="جارٍ تحميل تفاصيل المنتجات."/><div className="sx-detail-skeleton"/></section>;
-  if (isError) return <section className="sx-page"><PageIntro eyebrow="اختياراتكِ" title="سلتكِ" description="تعذّر تحديث الأسعار."/><div className="sx-state sx-error" role="alert"><p>تحققي من اتصالكِ قبل متابعة الطلب.</p><button className="sx-button" onClick={() => void refetch()} data-testid="button-retry-cart">إعادة المحاولة</button></div></section>;
+  if (isLoading) return <section className="sx-page"><PageTitle title={t("سلتكِ")} description={t("جارٍ تحميل تفاصيل المنتجات.")}/><PageIntro eyebrow={t("اختياراتكِ")} title={t("سلتكِ")} description={t("جارٍ تحميل تفاصيل المنتجات.")}/><div className="sx-detail-skeleton"/></section>;
+  if (isError) return <section className="sx-page"><PageTitle title={t("سلتكِ")} description={t("تعذّر تحديث الأسعار.")}/><PageIntro eyebrow={t("اختياراتكِ")} title={t("سلتكِ")} description={t("تعذّر تحديث الأسعار.")}/><div className="sx-state sx-error" role="alert"><p>{t("تحققي من اتصالكِ قبل متابعة الطلب.")}</p><button className="sx-button" onClick={() => void refetch()} data-testid="button-retry-cart">{t("إعادة المحاولة")}</button></div></section>;
   const entries = lines.map(line => ({ line, product: products.find(item => item.id === line.productId) }));
   const total = bagTotal(lines, products);
   const hasMissingProduct = entries.some(entry => !entry.product);
-  return <section className="sx-page sx-cart-page"><PageTitle title="سلتكِ" description="راجعي اختياراتكِ من إكسير قبل إرسال طلبكِ التجريبي."/><PageIntro eyebrow="اختياراتكِ" title="سلتكِ" description="راجعي منتجاتكِ وكمياتها قبل المتابعة."/>
+  return <section className="sx-page sx-cart-page"><PageTitle title={t("سلتكِ")} description={t("راجعي اختياراتكِ من إكسير قبل إرسال طلبكِ التجريبي.")}/><PageIntro eyebrow={t("اختياراتكِ")} title={t("سلتكِ")} description={t("راجعي منتجاتكِ وكمياتها قبل المتابعة.")}/>
     {storageError && <p className="sx-inline-alert" role="status" data-testid="status-storage-error">{storageError}</p>}
-    {!entries.length ? <div className="sx-state sx-cart-empty"><ShoppingBag/><h2>سلتكِ تنتظر أولى اختياراتكِ</h2><p>اختاري ما يناسب طقسكِ اليومي.</p><Link href="/products" className="sx-button" data-testid="link-shop-products">اكتشفي المجموعة <ArrowUpLeft size={16}/></Link></div> :
-      <div className="sx-cart-layout"><div className="sx-cart-lines">{entries.map(({line, product}) => <article className="sx-cart-line" key={line.productId} data-testid={`row-cart-${line.productId}`}>{product ? <Link className="sx-cart-thumb" href={`/products/${product.id}`} data-testid={`link-cart-product-${product.id}`}><img src={productImageUrl(product.image)} alt={product.name}/></Link> : <div className="sx-cart-thumb sx-missing-product" aria-hidden="true"/>}<div className="sx-cart-product">{product ? <Link href={`/products/${product.id}`} data-testid={`link-cart-name-${product.id}`}>{product.name}</Link> : <span>منتج لم يعد متاحاً</span>}<small>{product ? formatKwd(product.price) : "يمكنكِ إزالة هذا المنتج من السلة"}</small>{product && <div className="sx-quantity"><button onClick={() => changeQuantity(product.id, -1)} aria-label="تقليل الكمية" data-testid={`button-quantity-minus-${product.id}`}><Minus size={14}/></button><span data-testid={`text-quantity-${product.id}`}>{line.quantity}</span><button disabled={line.quantity >= 10} onClick={() => changeQuantity(product.id, 1)} aria-label="زيادة الكمية" data-testid={`button-quantity-plus-${product.id}`}><Plus size={14}/></button></div>}</div><strong>{product ? formatKwd(product.price * line.quantity) : "—"}</strong><button className="sx-remove" aria-label={`حذف ${product?.name ?? "المنتج"}`} onClick={() => removeFromBag(line.productId)} data-testid={`button-remove-cart-${line.productId}`}><Trash2 size={17}/></button></article>)}
-      <button className="sx-text-button sx-clear-cart" onClick={clearBag} data-testid="button-clear-cart">إفراغ السلة</button></div>
-      <aside className="sx-order-summary"><span className="sx-eyebrow">ملخص الطلب</span><h2>الإجمالي</h2><div><span>المجموع الفرعي</span><b data-testid="text-cart-subtotal">{formatKwd(total)}</b></div><div><span>الشحن</span><span>يُحدد لاحقاً</span></div><hr/><div className="sx-summary-total"><span>الإجمالي التقديري</span><b data-testid="text-cart-total">{formatKwd(total)}</b></div><p>طلب تجريبي فقط. لا يوجد دفع إلكتروني أو خصم للمخزون.</p>{hasMissingProduct ? <p className="sx-inline-alert" role="alert" data-testid="status-cart-missing-product">أزيلي المنتجات التي لم تعد موجودة قبل المتابعة.</p> : <Link href="/checkout" className="sx-button" data-testid="link-checkout">متابعة الطلب <ArrowUpLeft size={16}/></Link>}</aside></div>}
+    {!entries.length ? <div className="sx-state sx-cart-empty"><ShoppingBag/><h2>{t("سلتكِ تنتظر أولى اختياراتكِ")}</h2><p>{t("اختاري ما يناسب طقسكِ اليومي.")}</p><Link href="/products" className="sx-button" data-testid="link-shop-products">{t("اكتشفي المجموعة")} <ArrowUpLeft size={16}/></Link></div> :
+      <div className="sx-cart-layout"><div className="sx-cart-lines">{entries.map(({line, product}) => <article className="sx-cart-line" key={line.productId} data-testid={`row-cart-${line.productId}`}>{product ? <Link className="sx-cart-thumb" href={`/products/${product.id}`} data-testid={`link-cart-product-${product.id}`}><img src={productImageUrl(product.image)} alt={product.name}/></Link> : <div className="sx-cart-thumb sx-missing-product" aria-hidden="true"/>}<div className="sx-cart-product">{product ? <Link href={`/products/${product.id}`} data-testid={`link-cart-name-${product.id}`}>{product.name}</Link> : <span>{t("منتج لم يعد متاحاً")}</span>}<small>{product ? formatKwd(product.price, language) : t("يمكنكِ إزالة هذا المنتج من السلة")}</small>{product && <div className="sx-quantity"><button onClick={() => changeQuantity(product.id, -1)} aria-label={t("تقليل الكمية")} data-testid={`button-quantity-minus-${product.id}`}><Minus size={14}/></button><span data-testid={`text-quantity-${product.id}`}>{line.quantity}</span><button disabled={line.quantity >= 10} onClick={() => changeQuantity(product.id, 1)} aria-label={t("زيادة الكمية")} data-testid={`button-quantity-plus-${product.id}`}><Plus size={14}/></button></div>}</div><strong>{product ? formatKwd(product.price * line.quantity, language) : "—"}</strong><button className="sx-remove" aria-label={`${t("حذف")} ${product?.name ?? t("المنتج")}`} onClick={() => removeFromBag(line.productId)} data-testid={`button-remove-cart-${line.productId}`}><Trash2 size={17}/></button></article>)}
+      <button className="sx-text-button sx-clear-cart" onClick={clearBag} data-testid="button-clear-cart">{t("إفراغ السلة")}</button></div>
+      <aside className="sx-order-summary"><span className="sx-eyebrow">{t("ملخص الطلب")}</span><h2>{t("الإجمالي")}</h2><div><span>{t("المجموع الفرعي")}</span><b data-testid="text-cart-subtotal">{formatKwd(total, language)}</b></div><div><span>{t("الشحن")}</span><span>{t("يُحدد لاحقاً")}</span></div><hr/><div className="sx-summary-total"><span>{t("الإجمالي التقديري")}</span><b data-testid="text-cart-total">{formatKwd(total, language)}</b></div><p>{t("طلب تجريبي فقط. لا يوجد دفع إلكتروني أو خصم للمخزون.")}</p>{hasMissingProduct ? <p className="sx-inline-alert" role="alert" data-testid="status-cart-missing-product">{t("أزيلي المنتجات التي لم تعد موجودة قبل المتابعة.")}</p> : <Link href="/checkout" className="sx-button" data-testid="link-checkout">{t("متابعة الطلب")} <ArrowUpLeft size={16}/></Link>}</aside></div>}
   </section>;
 }
 
 export function CheckoutPage() {
+  const { language, t } = useLanguage();
   const { user, loading } = useAuth();
   const { lines, clearBag } = useStoreCart();
   const { data: products = [], isLoading: productsLoading, isError: productsError, refetch } = useStoreProducts();
@@ -121,11 +139,13 @@ export function CheckoutPage() {
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
   const total = bagTotal(lines, products);
-  const form = useForm<z.infer<typeof checkoutSchema>>({
+  const checkoutSchema = useMemo(() => createCheckoutSchema(t), [t]);
+  const guestCheckoutSchema = useMemo(() => createGuestCheckoutSchema(t), [t]);
+  const form = useForm<CheckoutValues>({
     resolver: zodResolver(checkoutSchema),
     defaultValues: { customerName: "", phone: "", deliveryAddress: "", notes: "" },
   });
-  const guestForm = useForm<z.infer<typeof guestCheckoutSchema>>({
+  const guestForm = useForm<GuestCheckoutValues>({
     resolver: zodResolver(guestCheckoutSchema),
     defaultValues: { customerName: "", customerEmail: "", phone: "", deliveryAddress: "", notes: "" },
   });
@@ -148,7 +168,7 @@ export function CheckoutPage() {
       clearBag();
       navigate(`/orders/${orderId}`);
     }
-    catch (err) { setError(err instanceof Error ? err.message : "تعذّر إرسال الطلب. حاولي مرة أخرى."); }
+    catch (err) { setError(t(err instanceof Error ? err.message : "تعذّر إرسال الطلب. حاولي مرة أخرى.")); }
     finally { setPending(false); }
   });
   const submitGuest = guestForm.handleSubmit(async (values) => {
@@ -169,71 +189,71 @@ export function CheckoutPage() {
       setGuestSubmission(result);
       setGuestRequestKey(crypto.randomUUID());
     }
-    catch (err) { setError(err instanceof Error ? err.message : "تعذّر إرسال طلب الضيف. حاولي مرة أخرى."); }
+    catch (err) { setError(t(err instanceof Error ? err.message : "تعذّر إرسال طلب الضيف. حاولي مرة أخرى.")); }
     finally { setPending(false); }
   });
   if (loading) return <section className="sx-page"><div className="sx-detail-skeleton"/></section>;
   if (guestSubmission) return <section className="sx-page sx-order-detail">
-    <PageTitle title="تم تسجيل طلب الضيف" description="تأكيد تسجيل طلب إكسير التجريبي للضيف." />
+    <PageTitle title={t("تم تسجيل طلب الضيف")} description={t("تأكيد تسجيل طلب إكسير التجريبي للضيف.")} />
     <div className="sx-order-success sx-guest-confirmation" data-testid="card-guest-confirmation">
       <div className="sx-success-mark"><MailCheck/></div>
-      <span className="sx-eyebrow">طلب ضيف تجريبي · بانتظار التحقق من البريد</span>
-      <h1>تم تسجيل طلبكِ</h1>
+      <span className="sx-eyebrow">{t("طلب ضيف تجريبي · بانتظار التحقق من البريد")}</span>
+      <h1>{t("تم تسجيل طلبكِ")}</h1>
       <p data-testid="status-guest-submission">{guestSubmission.message}</p>
-      <p>لحماية خصوصيتكِ، لن تُعرض تفاصيل الطلب إلا بعد تأكيد ملكية البريد الإلكتروني. لا يوجد دفع إلكتروني أو خصم للمخزون.</p>
+      <p>{t("لحماية خصوصيتكِ، لن تُعرض تفاصيل الطلب إلا بعد تأكيد ملكية البريد الإلكتروني. لا يوجد دفع إلكتروني أو خصم للمخزون.")}</p>
       <div className="sx-state-actions">
-        <Link href="/guest-orders" className="sx-button" data-testid="link-guest-orders-after-submit">طلبات الضيوف <ArrowUpLeft size={16}/></Link>
-        <Link href="/products" className="sx-text-button" data-testid="link-guest-continue-shopping">العودة إلى المجموعة</Link>
+        <Link href="/guest-orders" className="sx-button" data-testid="link-guest-orders-after-submit">{t("طلبات الضيوف")} <ArrowUpLeft size={16}/></Link>
+        <Link href="/products" className="sx-text-button" data-testid="link-guest-continue-shopping">{t("العودة إلى المجموعة")}</Link>
       </div>
     </div>
   </section>;
-  if (!lines.length) return <section className="sx-page"><div className="sx-state"><ShoppingBag/><h1>سلتكِ فارغة</h1><Link href="/products" className="sx-button" data-testid="link-checkout-shop">اكتشفي المجموعة</Link></div></section>;
-  if (productsLoading) return <section className="sx-page"><PageIntro eyebrow="الخطوة الأخيرة" title="تفاصيل التوصيل" description="جارٍ تحديث الأسعار."/><div className="sx-detail-skeleton"/></section>;
-  if (productsError) return <section className="sx-page"><PageIntro eyebrow="الخطوة الأخيرة" title="تعذّر تحديث الطلب" description="لم نتمكن من قراءة أسعار المجموعة."/><div className="sx-state sx-error" role="alert"><button className="sx-button" onClick={() => void refetch()} data-testid="button-retry-checkout-products">إعادة المحاولة</button></div></section>;
-  if (lines.some(line => !products.some(product => product.id === line.productId))) return <section className="sx-page"><PageIntro eyebrow="الخطوة الأخيرة" title="راجعي سلتكِ" description="تغيرت المجموعة منذ آخر زيارة."/><div className="sx-state" role="alert"><p>أزيلي المنتج غير المتاح من السلة ثم حاولي مجدداً.</p><Link href="/cart" className="sx-button" data-testid="link-checkout-review-cart">مراجعة السلة</Link></div></section>;
+  if (!lines.length) return <section className="sx-page"><PageTitle title={t("إتمام الطلب")} description={t("سلتكِ فارغة")}/><div className="sx-state"><ShoppingBag/><h1>{t("سلتكِ فارغة")}</h1><Link href="/products" className="sx-button" data-testid="link-checkout-shop">{t("اكتشفي المجموعة")}</Link></div></section>;
+  if (productsLoading) return <section className="sx-page"><PageTitle title={t("إتمام الطلب")} description={t("جارٍ تحديث الأسعار.")}/><PageIntro eyebrow={t("الخطوة الأخيرة")} title={t("تفاصيل التوصيل")} description={t("جارٍ تحديث الأسعار.")}/><div className="sx-detail-skeleton"/></section>;
+  if (productsError) return <section className="sx-page"><PageTitle title={t("إتمام الطلب")} description={t("تعذّر تحديث الطلب")}/><PageIntro eyebrow={t("الخطوة الأخيرة")} title={t("تعذّر تحديث الطلب")} description={t("لم نتمكن من قراءة أسعار المجموعة.")}/><div className="sx-state sx-error" role="alert"><button className="sx-button" onClick={() => void refetch()} data-testid="button-retry-checkout-products">{t("إعادة المحاولة")}</button></div></section>;
+  if (lines.some(line => !products.some(product => product.id === line.productId))) return <section className="sx-page"><PageTitle title={t("إتمام الطلب")} description={t("راجعي سلتكِ")}/><PageIntro eyebrow={t("الخطوة الأخيرة")} title={t("راجعي سلتكِ")} description={t("تغيرت المجموعة منذ آخر زيارة.")}/><div className="sx-state" role="alert"><p>{t("أزيلي المنتج غير المتاح من السلة ثم حاولي مجدداً.")}</p><Link href="/cart" className="sx-button" data-testid="link-checkout-review-cart">{t("مراجعة السلة")}</Link></div></section>;
   if (!user && checkoutPath === "choose") return <section className="sx-page sx-checkout">
-    <PageTitle title="إتمام الطلب" description="اختاري بين الدخول إلى حسابكِ أو المتابعة كضيفة لإرسال طلب تجريبي."/>
-    <PageIntro eyebrow="الخطوة الأخيرة" title="كيف تفضّلين المتابعة؟" description="طلب تجريبي آمن — لا يوجد دفع إلكتروني أو خصم للمخزون."/>
+    <PageTitle title={t("إتمام الطلب")} description={t("اختاري بين الدخول إلى حسابكِ أو المتابعة كضيفة لإرسال طلب تجريبي.")}/>
+    <PageIntro eyebrow={t("الخطوة الأخيرة")} title={t("كيف تفضّلين المتابعة؟")} description={t("طلب تجريبي آمن — لا يوجد دفع إلكتروني أو خصم للمخزون.")}/>
     <div className="sx-checkout-choices" data-testid="section-checkout-choices">
       <article className="sx-choice-card">
         <UserRound size={22}/>
-        <span className="sx-eyebrow">مسار الحساب</span>
-        <h2>تسجيل الدخول أو إنشاء حساب</h2>
-        <p>احفظي طلباتكِ التجريبية في سجل حسابكِ وتابعيها في أي وقت.</p>
-        <Link href="/account" className="sx-button" data-testid="link-checkout-account">الدخول إلى حسابي <ArrowUpLeft size={16}/></Link>
+        <span className="sx-eyebrow">{t("مسار الحساب")}</span>
+        <h2>{t("تسجيل الدخول أو إنشاء حساب")}</h2>
+        <p>{t("احفظي طلباتكِ التجريبية في سجل حسابكِ وتابعيها في أي وقت.")}</p>
+        <Link href="/account" className="sx-button" data-testid="link-checkout-account">{t("الدخول إلى حسابي")} <ArrowUpLeft size={16}/></Link>
       </article>
       <article className="sx-choice-card">
         <MailCheck size={22}/>
-        <span className="sx-eyebrow">بدون حساب</span>
-        <h2>المتابعة كضيفة</h2>
-        <p>أرسلي طلبكِ التجريبي بلا حساب. تُعرض تفاصيل الطلب فقط بعد تأكيد ملكية بريدكِ الإلكتروني.</p>
-        <button type="button" className="sx-button" onClick={() => { setError(""); setCheckoutPath("guest"); }} data-testid="button-checkout-guest">متابعة كضيفة <ArrowUpLeft size={16}/></button>
+        <span className="sx-eyebrow">{t("بدون حساب")}</span>
+        <h2>{t("المتابعة كضيفة")}</h2>
+        <p>{t("أرسلي طلبكِ التجريبي بلا حساب. تُعرض تفاصيل الطلب فقط بعد تأكيد ملكية بريدكِ الإلكتروني.")}</p>
+        <button type="button" className="sx-button" onClick={() => { setError(""); setCheckoutPath("guest"); }} data-testid="button-checkout-guest">{t("متابعة كضيفة")} <ArrowUpLeft size={16}/></button>
       </article>
     </div>
   </section>;
   if (!user) return <section className="sx-page sx-checkout">
-    <PageTitle title="طلب كضيفة" description="أرسلي طلب إكسير التجريبي كضيفة بدون حساب."/>
-    <button type="button" className="sx-back-link" onClick={() => { setError(""); setCheckoutPath("choose"); }} data-testid="button-back-checkout-choices"><ArrowRight size={16}/> تغيير طريقة المتابعة</button>
-    <PageIntro eyebrow="طلب كضيفة · بدون حساب" title="تفاصيل التوصيل" description="طلب تجريبي آمن — لن تُعرض تفاصيل الطلب إلا بعد تأكيد البريد الإلكتروني، ولا يوجد دفع إلكتروني."/>
+    <PageTitle title={t("طلب كضيفة")} description={t("أرسلي طلب إكسير التجريبي كضيفة بدون حساب.")}/>
+    <button type="button" className="sx-back-link" onClick={() => { setError(""); setCheckoutPath("choose"); }} data-testid="button-back-checkout-choices"><ArrowRight size={16}/> {t("تغيير طريقة المتابعة")}</button>
+    <PageIntro eyebrow={t("طلب كضيفة · بدون حساب")} title={t("تفاصيل التوصيل")} description={t("طلب تجريبي آمن — لن تُعرض تفاصيل الطلب إلا بعد تأكيد البريد الإلكتروني، ولا يوجد دفع إلكتروني.")}/>
     <Form {...guestForm}><form className="sx-checkout-form" onSubmit={submitGuest}><div className="sx-form-fields">
-      <FormField control={guestForm.control} name="customerName" render={({ field }) => <FormItem><FormLabel>الاسم الكامل</FormLabel><FormControl><Input autoComplete="name" data-testid="input-guest-name" {...field} /></FormControl><FormMessage /></FormItem>} />
-      <FormField control={guestForm.control} name="customerEmail" render={({ field }) => <FormItem><FormLabel>البريد الإلكتروني <span>للتحقق وعرض الطلب</span></FormLabel><FormControl><Input type="email" autoComplete="email" data-testid="input-guest-email" {...field} /></FormControl><FormMessage /></FormItem>} />
-      <FormField control={guestForm.control} name="phone" render={({ field }) => <FormItem className="sx-field-wide"><FormLabel>رقم الهاتف</FormLabel><FormControl><Input type="tel" autoComplete="tel" data-testid="input-guest-phone" {...field} /></FormControl><FormMessage /></FormItem>} />
-      <FormField control={guestForm.control} name="deliveryAddress" render={({ field }) => <FormItem className="sx-field-wide"><FormLabel>عنوان التوصيل</FormLabel><FormControl><Textarea rows={3} autoComplete="street-address" data-testid="input-guest-delivery-address" {...field} /></FormControl><FormMessage /></FormItem>} />
-      <FormField control={guestForm.control} name="notes" render={({ field }) => <FormItem className="sx-field-wide"><FormLabel>ملاحظات <span>اختياري</span></FormLabel><FormControl><Textarea rows={2} data-testid="input-guest-order-notes" {...field} /></FormControl><FormMessage /></FormItem>} />
+      <FormField control={guestForm.control} name="customerName" render={({ field }) => <FormItem><FormLabel>{t("الاسم الكامل")}</FormLabel><FormControl><Input autoComplete="name" data-testid="input-guest-name" {...field} /></FormControl><FormMessage /></FormItem>} />
+      <FormField control={guestForm.control} name="customerEmail" render={({ field }) => <FormItem><FormLabel>{t("البريد الإلكتروني")} <span>{t("للتحقق وعرض الطلب")}</span></FormLabel><FormControl><Input type="email" autoComplete="email" data-testid="input-guest-email" {...field} /></FormControl><FormMessage /></FormItem>} />
+      <FormField control={guestForm.control} name="phone" render={({ field }) => <FormItem className="sx-field-wide"><FormLabel>{t("رقم الهاتف")}</FormLabel><FormControl><Input type="tel" autoComplete="tel" data-testid="input-guest-phone" {...field} /></FormControl><FormMessage /></FormItem>} />
+      <FormField control={guestForm.control} name="deliveryAddress" render={({ field }) => <FormItem className="sx-field-wide"><FormLabel>{t("عنوان التوصيل")}</FormLabel><FormControl><Textarea rows={3} autoComplete="street-address" data-testid="input-guest-delivery-address" {...field} /></FormControl><FormMessage /></FormItem>} />
+      <FormField control={guestForm.control} name="notes" render={({ field }) => <FormItem className="sx-field-wide"><FormLabel>{t("ملاحظات")} <span>{t("اختياري")}</span></FormLabel><FormControl><Textarea rows={2} data-testid="input-guest-order-notes" {...field} /></FormControl><FormMessage /></FormItem>} />
     </div>
-      <aside className="sx-order-summary"><span className="sx-eyebrow">ملخص طلب الضيف</span><h2>{lines.reduce((n,line)=>n+line.quantity,0)} منتجات</h2>{lines.map(line => {const item=products.find(p=>p.id===line.productId); return item ? <div className="sx-checkout-item" key={line.productId}><span>{item.name} <small>× {line.quantity}</small></span><b>{formatKwd(item.price*line.quantity)}</b></div>:null})}<hr/><div className="sx-summary-total"><span>المجموع بالدينار الكويتي</span><b>{formatKwd(total)}</b></div><p>سيُسجل هذا الطلب كطلب ضيف تجريبي فقط. تُحسب الأسعار من الخادم ولا يوجد دفع إلكتروني.</p>{error && <p className="sx-inline-alert" role="alert" data-testid="status-guest-checkout-error">{error}</p>}<button className="sx-button" type="submit" disabled={pending} data-testid="button-submit-guest-order">{pending ? "جارٍ تسجيل الطلب…" : "إرسال الطلب التجريبي كضيفة"} <Check size={16}/></button></aside>
+      <aside className="sx-order-summary"><span className="sx-eyebrow">{t("ملخص طلب الضيف")}</span><h2>{formatProductCount(lines.reduce((n,line)=>n+line.quantity,0), language)}</h2>{lines.map(line => {const item=products.find(p=>p.id===line.productId); return item ? <div className="sx-checkout-item" key={line.productId}><span>{item.name} <small>× {line.quantity}</small></span><b>{formatKwd(item.price*line.quantity, language)}</b></div>:null})}<hr/><div className="sx-summary-total"><span>{t("المجموع بالدينار الكويتي")}</span><b>{formatKwd(total, language)}</b></div><p>{t("سيُسجل هذا الطلب كطلب ضيف تجريبي فقط. تُحسب الأسعار من الخادم ولا يوجد دفع إلكتروني.")}</p>{error && <p className="sx-inline-alert" role="alert" data-testid="status-guest-checkout-error">{error}</p>}<button className="sx-button" type="submit" disabled={pending} data-testid="button-submit-guest-order">{pending ? t("جارٍ تسجيل الطلب…") : t("إرسال الطلب التجريبي كضيفة")} <Check size={16}/></button></aside>
     </form>
     </Form>
   </section>;
-  return <section className="sx-page sx-checkout"><PageTitle title="إرسال الطلب" description="أرسلي طلب إكسير التجريبي."/><PageIntro eyebrow="الخطوة الأخيرة" title="تفاصيل التوصيل" description="طلب تجريبي آمن — لا يوجد دفع إلكتروني أو خصم للمخزون."/>
+  return <section className="sx-page sx-checkout"><PageTitle title={t("إرسال الطلب")} description={t("أرسلي طلب إكسير التجريبي.")}/><PageIntro eyebrow={t("الخطوة الأخيرة")} title={t("تفاصيل التوصيل")} description={t("طلب تجريبي آمن — لا يوجد دفع إلكتروني أو خصم للمخزون.")}/>
     <Form {...form}><form className="sx-checkout-form" onSubmit={submit}><div className="sx-form-fields">
-      <FormField control={form.control} name="customerName" render={({ field }) => <FormItem><FormLabel>الاسم الكامل</FormLabel><FormControl><Input autoComplete="name" data-testid="input-customer-name" {...field} /></FormControl><FormMessage /></FormItem>} />
-      <FormField control={form.control} name="phone" render={({ field }) => <FormItem><FormLabel>رقم الهاتف</FormLabel><FormControl><Input type="tel" autoComplete="tel" data-testid="input-customer-phone" {...field} /></FormControl><FormMessage /></FormItem>} />
-      <FormField control={form.control} name="deliveryAddress" render={({ field }) => <FormItem className="sx-field-wide"><FormLabel>عنوان التوصيل</FormLabel><FormControl><Textarea rows={3} autoComplete="street-address" data-testid="input-delivery-address" {...field} /></FormControl><FormMessage /></FormItem>} />
-      <FormField control={form.control} name="notes" render={({ field }) => <FormItem className="sx-field-wide"><FormLabel>ملاحظات <span>اختياري</span></FormLabel><FormControl><Textarea rows={2} data-testid="input-order-notes" {...field} /></FormControl><FormMessage /></FormItem>} />
+      <FormField control={form.control} name="customerName" render={({ field }) => <FormItem><FormLabel>{t("الاسم الكامل")}</FormLabel><FormControl><Input autoComplete="name" data-testid="input-customer-name" {...field} /></FormControl><FormMessage /></FormItem>} />
+      <FormField control={form.control} name="phone" render={({ field }) => <FormItem><FormLabel>{t("رقم الهاتف")}</FormLabel><FormControl><Input type="tel" autoComplete="tel" data-testid="input-customer-phone" {...field} /></FormControl><FormMessage /></FormItem>} />
+      <FormField control={form.control} name="deliveryAddress" render={({ field }) => <FormItem className="sx-field-wide"><FormLabel>{t("عنوان التوصيل")}</FormLabel><FormControl><Textarea rows={3} autoComplete="street-address" data-testid="input-delivery-address" {...field} /></FormControl><FormMessage /></FormItem>} />
+      <FormField control={form.control} name="notes" render={({ field }) => <FormItem className="sx-field-wide"><FormLabel>{t("ملاحظات")} <span>{t("اختياري")}</span></FormLabel><FormControl><Textarea rows={2} data-testid="input-order-notes" {...field} /></FormControl><FormMessage /></FormItem>} />
     </div>
-      <aside className="sx-order-summary"><span className="sx-eyebrow">ملخص الطلب</span><h2>{lines.reduce((n,line)=>n+line.quantity,0)} منتجات</h2>{lines.map(line => {const item=products.find(p=>p.id===line.productId); return item ? <div className="sx-checkout-item" key={line.productId}><span>{item.name} <small>× {line.quantity}</small></span><b>{formatKwd(item.price*line.quantity)}</b></div>:null})}<hr/><div className="sx-summary-total"><span>المجموع بالدينار الكويتي</span><b>{formatKwd(total)}</b></div><p>سيُسجل هذا الطلب كطلب تجريبي فقط. لن يتم تحصيل أي مبلغ أو خصم المخزون.</p>{error && <p className="sx-inline-alert" role="alert" data-testid="status-checkout-error">{error}</p>}<button className="sx-button" type="submit" disabled={pending} data-testid="button-submit-order">{pending ? "جارٍ إرسال الطلب…" : "تأكيد الطلب التجريبي"} <Check size={16}/></button></aside>
+      <aside className="sx-order-summary"><span className="sx-eyebrow">{t("ملخص الطلب")}</span><h2>{formatProductCount(lines.reduce((n,line)=>n+line.quantity,0), language)}</h2>{lines.map(line => {const item=products.find(p=>p.id===line.productId); return item ? <div className="sx-checkout-item" key={line.productId}><span>{item.name} <small>× {line.quantity}</small></span><b>{formatKwd(item.price*line.quantity, language)}</b></div>:null})}<hr/><div className="sx-summary-total"><span>{t("المجموع بالدينار الكويتي")}</span><b>{formatKwd(total, language)}</b></div><p>{t("سيُسجل هذا الطلب كطلب تجريبي فقط. لن يتم تحصيل أي مبلغ أو خصم المخزون.")}</p>{error && <p className="sx-inline-alert" role="alert" data-testid="status-checkout-error">{error}</p>}<button className="sx-button" type="submit" disabled={pending} data-testid="button-submit-order">{pending ? t("جارٍ إرسال الطلب…") : t("تأكيد الطلب التجريبي")} <Check size={16}/></button></aside>
     </form>
     </Form>
   </section>;
@@ -241,18 +261,19 @@ export function CheckoutPage() {
 
 export function AccountPage() {
   const { user, loading, authError } = useAuth();
+  const { language, t } = useLanguage();
   const [, navigate] = useLocation();
   const [mode, setMode] = useState<"signin"|"signup">("signin");
   const [status, setStatus] = useState(""); const [busy, setBusy] = useState(false);
   const [statusIsError, setStatusIsError] = useState(false);
   const [orders, setOrders] = useState<DemoOrder[] | null>(null); const [orderError, setOrderError] = useState("");
   const accountSchema = useMemo(
-    () => accountFormShape.superRefine((values, context) => {
+    () => createAccountFormShape(t).superRefine((values, context) => {
       if (mode === "signup" && (values.name ?? "").trim().length < 2) {
-        context.addIssue({ code: "custom", path: ["name"], message: "أدخلي اسمكِ." });
+        context.addIssue({ code: "custom", path: ["name"], message: t("أدخلي اسمكِ.") });
       }
     }),
-    [mode],
+    [mode, t],
   );
   const form = useForm<AccountFormValues>({
     resolver: zodResolver(accountSchema),
@@ -268,9 +289,9 @@ export function AccountPage() {
     if (!user) return () => { alive = false; };
     loadMyOrders()
       .then((rows) => { if (alive) setOrders(rows); })
-      .catch((err) => { if (alive) setOrderError(err instanceof Error ? err.message : "تعذّر تحميل الطلبات."); });
+      .catch((err) => { if (alive) setOrderError(t(err instanceof Error ? err.message : "تعذّر تحميل الطلبات.")); });
     return () => { alive = false; };
-  }, [user]);
+  }, [t, user]);
   const submit = form.handleSubmit(async (values) => {
     setBusy(true);
     setStatus("");
@@ -289,12 +310,12 @@ export function AccountPage() {
           password: values.password,
         });
       if (result.error) throw result.error;
-      setStatus(mode === "signup"
+      setStatus(t(mode === "signup"
         ? "تم إنشاء الحساب. تحققي من بريدكِ لإتمام التفعيل إذا طُلب ذلك."
-        : "تم تسجيل الدخول.");
+        : "تم تسجيل الدخول."));
       setStatusIsError(false);
     } catch (err) {
-      setStatus(authErrorMessage(err, "تعذّر إتمام العملية. تحققي من بياناتكِ وحاولي مرة أخرى."));
+      setStatus(t(authErrorMessage(err, "تعذّر إتمام العملية. تحققي من بياناتكِ وحاولي مرة أخرى.")));
       setStatusIsError(true);
     } finally {
       setBusy(false);
@@ -305,29 +326,30 @@ export function AccountPage() {
     setStatusIsError(false);
     const result = await signOutSafely(() => supabase.auth.signOut(), setBusy);
     if (!result.ok) {
-      setStatus(authErrorMessage(result.error, "تعذّر تسجيل الخروج. تحققي من اتصالكِ وحاولي مرة أخرى."));
+      setStatus(t(authErrorMessage(result.error, "تعذّر تسجيل الخروج. تحققي من اتصالكِ وحاولي مرة أخرى.")));
       setStatusIsError(true);
       return;
     }
     // AuthProvider changes the visible user only when Supabase emits the
     // corresponding auth event; failed sign-out never forces a guest view.
-    setStatus("تم تسجيل الخروج.");
+    setStatus(t("تم تسجيل الخروج."));
   };
-  return <section className="sx-page sx-account"><PageTitle title="حسابي" description="إدارة حسابكِ وطلبات إكسير التجريبية."/><PageIntro eyebrow="مساحتكِ الخاصة" title={user ? "أهلاً بكِ" : "حساب إكسير"} description={user ? "تابعي طلباتكِ التجريبية وتفاصيلها." : "أنشئي حساباً لحفظ طلباتكِ ومتابعتها."}/>
-    {loading ? <div className="sx-detail-skeleton"/> : !user && authError ? <div className="sx-state" role="alert" data-testid="status-auth-restore-error"><h1>تعذّر استعادة الجلسة</h1><p>{authError}</p></div> : !user ? <Form {...form}><form className="sx-auth-card" onSubmit={submit}><div className="sx-mode-tabs"><button type="button" className={mode==="signin"?"active":""} onClick={()=>setMode("signin")} data-testid="button-mode-signin">تسجيل الدخول</button><button type="button" className={mode==="signup"?"active":""} onClick={()=>setMode("signup")} data-testid="button-mode-signup">إنشاء حساب</button></div>{mode==="signup"&&<FormField control={form.control} name="name" render={({field})=><FormItem><FormLabel>الاسم</FormLabel><FormControl><Input autoComplete="name" data-testid="input-account-name" {...field} value={field.value ?? ""}/></FormControl><FormMessage/></FormItem>}/>}<FormField control={form.control} name="email" render={({field})=><FormItem><FormLabel>البريد الإلكتروني</FormLabel><FormControl><Input type="email" autoComplete="email" data-testid="input-account-email" {...field}/></FormControl><FormMessage/></FormItem>}/><FormField control={form.control} name="password" render={({field})=><FormItem><FormLabel>كلمة المرور</FormLabel><FormControl><Input type="password" autoComplete={mode==="signup"?"new-password":"current-password"} data-testid="input-account-password" {...field}/></FormControl><FormMessage/></FormItem>}/><button className="sx-button" disabled={busy} data-testid="button-account-submit">{busy?"جارٍ التنفيذ…":mode==="signup"?"إنشاء حساب":"دخول"} <ArrowUpLeft size={16}/></button>{status&&<p role={statusIsError?"alert":"status"} data-testid="status-account">{status}</p>}</form></Form> :
-    <div className="sx-account-content"><div className="sx-account-bar"><div><span className="sx-eyebrow">مسجّلة الدخول باسم</span><strong data-testid="text-account-email">{user.email}</strong></div><button className="sx-text-button" onClick={signOut} disabled={busy} data-testid="button-signout">تسجيل الخروج</button></div>{authError&&<p role="alert" data-testid="status-auth-session-error">{authError}</p>}{status&&<p role={statusIsError?"alert":"status"} data-testid="status-account">{status}</p>}<div className="sx-orders-heading"><div><span className="sx-eyebrow">سجل الطلبات</span><h2>طلباتكِ</h2></div><Link href="/products" className="sx-text-button" data-testid="link-account-shop">تسوّقي الآن <ArrowUpLeft size={15}/></Link></div>{orderError?<div className="sx-inline-alert" role="alert" data-testid="status-orders-error">{orderError}</div>:orders===null?<div className="sx-skeleton-row"/>:orders.length===0?<div className="sx-state sx-small-state"><ShoppingBag/><h3>لا توجد طلبات بعد</h3><p>ستجدين طلباتكِ هنا بعد إرسالها.</p></div>:<div className="sx-orders-list">{orders.map(order=><Link href={`/orders/${order.id}`} className="sx-order-row" key={order.id} data-testid={`link-order-${order.id}`}><div><small>طلب تجريبي · {new Date(order.created_at).toLocaleDateString("ar-KW")}</small><strong>{order.order_items.length} منتجات</strong></div><b>{formatKwd(order.total)}</b><span className="sx-status-pill">تم الاستلام</span><ArrowUpLeft size={17}/></Link>)}</div>}</div>}
+  return <section className="sx-page sx-account"><PageTitle title={t("حسابي")} description={t("إدارة حسابكِ وطلبات إكسير التجريبية.")}/><PageIntro eyebrow={t("مساحتكِ الخاصة")} title={user ? t("أهلاً بكِ") : t("حساب إكسير")} description={user ? t("تابعي طلباتكِ التجريبية وتفاصيلها.") : t("أنشئي حساباً لحفظ طلباتكِ ومتابعتها.")}/>
+    {loading ? <div className="sx-detail-skeleton"/> : !user && authError ? <div className="sx-state" role="alert" data-testid="status-auth-restore-error"><h1>{t("تعذّر استعادة الجلسة")}</h1><p>{t(authError)}</p></div> : !user ? <Form {...form}><form className="sx-auth-card" onSubmit={submit}><div className="sx-mode-tabs"><button type="button" className={mode==="signin"?"active":""} onClick={()=>setMode("signin")} data-testid="button-mode-signin">{t("تسجيل الدخول")}</button><button type="button" className={mode==="signup"?"active":""} onClick={()=>setMode("signup")} data-testid="button-mode-signup">{t("إنشاء حساب")}</button></div>{mode==="signup"&&<FormField control={form.control} name="name" render={({field})=><FormItem><FormLabel>{t("الاسم")}</FormLabel><FormControl><Input autoComplete="name" data-testid="input-account-name" {...field} value={field.value ?? ""}/></FormControl><FormMessage/></FormItem>}/>}<FormField control={form.control} name="email" render={({field})=><FormItem><FormLabel>{t("البريد الإلكتروني")}</FormLabel><FormControl><Input type="email" autoComplete="email" data-testid="input-account-email" {...field}/></FormControl><FormMessage/></FormItem>}/><FormField control={form.control} name="password" render={({field})=><FormItem><FormLabel>{t("كلمة المرور")}</FormLabel><FormControl><Input type="password" autoComplete={mode==="signup"?"new-password":"current-password"} data-testid="input-account-password" {...field}/></FormControl><FormMessage/></FormItem>}/><button className="sx-button" disabled={busy} data-testid="button-account-submit">{busy?t("جارٍ التنفيذ…"):mode==="signup"?t("إنشاء حساب"):t("دخول")} <ArrowUpLeft size={16}/></button>{status&&<p role={statusIsError?"alert":"status"} data-testid="status-account">{status}</p>}</form></Form> :
+    <div className="sx-account-content"><div className="sx-account-bar"><div><span className="sx-eyebrow">{t("مسجّلة الدخول باسم")}</span><strong data-testid="text-account-email">{user.email}</strong></div><button className="sx-text-button" onClick={signOut} disabled={busy} data-testid="button-signout">{t("تسجيل الخروج")}</button></div>{authError&&<p role="alert" data-testid="status-auth-session-error">{t(authError)}</p>}{status&&<p role={statusIsError?"alert":"status"} data-testid="status-account">{status}</p>}<div className="sx-orders-heading"><div><span className="sx-eyebrow">{t("سجل الطلبات")}</span><h2>{t("طلباتكِ")}</h2></div><Link href="/products" className="sx-text-button" data-testid="link-account-shop">{t("تسوّقي الآن")} <ArrowUpLeft size={15}/></Link></div>{orderError?<div className="sx-inline-alert" role="alert" data-testid="status-orders-error">{orderError}</div>:orders===null?<div className="sx-skeleton-row"/>:orders.length===0?<div className="sx-state sx-small-state"><ShoppingBag/><h3>{t("لا توجد طلبات بعد")}</h3><p>{t("ستجدين طلباتكِ هنا بعد إرسالها.")}</p></div>:<div className="sx-orders-list">{orders.map(order=><Link href={`/orders/${order.id}`} className="sx-order-row" key={order.id} data-testid={`link-order-${order.id}`}><div><small>{t("طلب تجريبي")} · {formatStoreDate(order.created_at, language)}</small><strong>{formatProductCount(order.order_items.length, language)}</strong></div><b>{formatKwd(order.total, language)}</b><span className="sx-status-pill">{t("تم الاستلام")}</span><ArrowUpLeft size={17}/></Link>)}</div>}</div>}
   </section>;
 }
 
 export function OrderDetailPage() {
   const { id } = useParams<{id:string}>();
   const { user, loading } = useAuth();
+  const { language, t } = useLanguage();
   const [, navigate] = useLocation();
   const [order,setOrder]=useState<DemoOrder|null>(null);const [error,setError]=useState("");
-  useEffect(()=>{if(!user||!id)return;let alive=true;loadMyOrder(id).then(value=>{if(alive)setOrder(value)}).catch(err=>{if(alive)setError(err instanceof Error?err.message:"تعذّر تحميل الطلب.")});return()=>{alive=false}},[id,user]);
-  if(loading)return <section className="sx-page"><div className="sx-detail-skeleton"/></section>;
-  if(!user)return <section className="sx-page"><div className="sx-state"><h1>هذا الطلب خاص بصاحب الحساب</h1><p>سجّلي الدخول بالحساب الذي أرسل الطلب.</p><Link href="/account" className="sx-button" data-testid="link-order-signin">تسجيل الدخول</Link></div></section>;
-  if(error)return <section className="sx-page"><PageTitle title="تفاصيل الطلب" description="تفاصيل الطلب التجريبي."/><div className="sx-state" role="alert"><h1>تعذّر عرض الطلب</h1><p>{error}</p><button className="sx-text-button" onClick={()=>navigate("/account")} data-testid="button-orders-back">العودة إلى طلباتي</button></div></section>;
+  useEffect(()=>{if(!user||!id)return;let alive=true;loadMyOrder(id).then(value=>{if(alive)setOrder(value)}).catch(err=>{if(alive)setError(t(err instanceof Error?err.message:"تعذّر تحميل الطلب."))});return()=>{alive=false}},[id,t,user]);
+  if(loading)return <section className="sx-page"><PageTitle title={t("تفاصيل الطلب")} description={t("تفاصيل الطلب التجريبي.")}/><div className="sx-detail-skeleton"/></section>;
+  if(!user)return <section className="sx-page"><div className="sx-state"><h1>{t("هذا الطلب خاص بصاحب الحساب")}</h1><p>{t("سجّلي الدخول بالحساب الذي أرسل الطلب.")}</p><Link href="/account" className="sx-button" data-testid="link-order-signin">{t("تسجيل الدخول")}</Link></div></section>;
+  if(error)return <section className="sx-page"><PageTitle title={t("تفاصيل الطلب")} description={t("تفاصيل الطلب التجريبي.")}/><div className="sx-state" role="alert"><h1>{t("تعذّر عرض الطلب")}</h1><p>{error}</p><button className="sx-text-button" onClick={()=>navigate("/account")} data-testid="button-orders-back">{t("العودة إلى طلباتي")}</button></div></section>;
   if(!order)return <section className="sx-page"><div className="sx-detail-skeleton"/></section>;
-  return <section className="sx-page sx-order-detail"><PageTitle title="تم استلام الطلب" description="تفاصيل طلبكِ التجريبي من إكسير."/><div className="sx-order-success"><div className="sx-success-mark"><Check/></div><span className="sx-eyebrow">طلب تجريبي · {new Date(order.created_at).toLocaleDateString("ar-KW")}</span><h1>وصلنا طلبكِ</h1><p>تم تسجيل طلبكِ للتجربة. لا يوجد دفع إلكتروني أو خصم للمخزون.</p><span className="sx-order-id" data-testid="text-order-id">رقم الطلب · {order.id}</span></div><div className="sx-order-detail-grid"><div className="sx-order-items">{order.order_items.map(item=><article className="sx-order-item" key={item.id} data-testid={`row-order-item-${item.id}`}><img src={productImageUrl(item.image_path)} alt={item.product_name_ar}/><div><strong>{item.product_name_ar}</strong><small>{formatKwd(item.unit_price)} × {item.quantity}</small></div><b>{formatKwd(item.line_total)}</b></article>)}</div><aside className="sx-order-summary"><span className="sx-eyebrow">ملخص الطلب</span><div><span>المجموع الفرعي</span><b>{formatKwd(order.subtotal)}</b></div><div><span>الشحن</span><b>{formatKwd(order.shipping_total)}</b></div><hr/><div className="sx-summary-total"><span>الإجمالي</span><b data-testid="text-order-total">{formatKwd(order.total)}</b></div><div className="sx-delivery-data"><b>التوصيل إلى</b><span>{order.customer_name}</span><span dir="ltr">{order.phone}</span><span>{order.delivery_address}</span>{order.notes&&<span>{order.notes}</span>}</div></aside></div><Link href="/account" className="sx-text-button" data-testid="link-back-account">العودة إلى حسابي <ArrowUpLeft size={15}/></Link></section>;
+  return <section className="sx-page sx-order-detail"><PageTitle title={t("تم استلام الطلب")} description={t("تفاصيل طلبكِ التجريبي من إكسير.")}/><div className="sx-order-success"><div className="sx-success-mark"><Check/></div><span className="sx-eyebrow">{t("طلب تجريبي")} · {formatStoreDate(order.created_at, language)}</span><h1>{t("وصلنا طلبكِ")}</h1><p>{t("تم تسجيل طلبكِ للتجربة. لا يوجد دفع إلكتروني أو خصم للمخزون.")}</p><span className="sx-order-id" data-testid="text-order-id">{t("رقم الطلب ·")} {order.id}</span></div><div className="sx-order-detail-grid"><div className="sx-order-items">{order.order_items.map(item=><article className="sx-order-item" key={item.id} data-testid={`row-order-item-${item.id}`}><img src={productImageUrl(item.image_path)} alt={item.product_name_ar}/><div><strong>{item.product_name_ar}</strong><small>{formatKwd(item.unit_price, language)} × {item.quantity}</small></div><b>{formatKwd(item.line_total, language)}</b></article>)}</div><aside className="sx-order-summary"><span className="sx-eyebrow">{t("ملخص الطلب")}</span><div><span>{t("المجموع الفرعي")}</span><b>{formatKwd(order.subtotal, language)}</b></div><div><span>{t("الشحن")}</span><b>{formatKwd(order.shipping_total, language)}</b></div><hr/><div className="sx-summary-total"><span>{t("الإجمالي")}</span><b data-testid="text-order-total">{formatKwd(order.total, language)}</b></div><div className="sx-delivery-data"><b>{t("التوصيل إلى")}</b><span>{order.customer_name}</span><span dir="ltr">{order.phone}</span><span>{order.delivery_address}</span>{order.notes&&<span>{order.notes}</span>}</div></aside></div><Link href="/account" className="sx-text-button" data-testid="link-back-account">{t("العودة إلى حسابي")} <ArrowUpLeft size={15}/></Link></section>;
 }

@@ -19,6 +19,8 @@ import {
   visibleFavoriteIds,
 } from "./favorites";
 import { supabase } from "./supabase";
+import { formatKwdValue, localizedValue, type Language } from "./i18n";
+import { useLanguage } from "./i18n-context";
 
 const WISHLIST_STORAGE_KEY = "elixir-wishlist-v1";
 const STORE_CURRENCY = "KWD" as const;
@@ -42,14 +44,18 @@ export type StoreProduct = {
 type ProductRow = {
   id: number;
   name_ar: string;
+  name_en?: string | null;
   product_type: string;
   category: string;
   description_ar: string;
+  description_en?: string | null;
   price: number | string;
   currency: string;
   image_path: string;
   ingredients_ar: string;
+  ingredients_en?: string | null;
   usage_instructions_ar: string;
+  usage_instructions_en?: string | null;
   skin_types: string[] | null;
   concerns: string[] | null;
   available: boolean;
@@ -86,11 +92,11 @@ function readWishlist(): number[] {
   return parseFavoriteIds(readLocal<unknown>(WISHLIST_STORAGE_KEY, []));
 }
 
-async function fetchProducts(): Promise<StoreProduct[]> {
+async function fetchProducts(language: Language): Promise<StoreProduct[]> {
   const { data, error } = await supabase
     .from("products")
     .select(
-      "id,name_ar,product_type,category,description_ar,price,currency,image_path,ingredients_ar,usage_instructions_ar,skin_types,concerns,available",
+      "id,name_ar,name_en,product_type,category,description_ar,description_en,price,currency,image_path,ingredients_ar,ingredients_en,usage_instructions_ar,usage_instructions_en,skin_types,concerns,available",
     )
     .order("id", { ascending: true });
 
@@ -101,14 +107,14 @@ async function fetchProducts(): Promise<StoreProduct[]> {
     }
     return {
       id: row.id,
-      name: row.name_ar,
+      name: localizedValue(row.name_en, row.name_ar, language),
       type: row.product_type,
       category: row.category,
-      description: row.description_ar,
+      description: localizedValue(row.description_en, row.description_ar, language),
       price: Number(row.price),
       image: row.image_path,
-      ingredients: row.ingredients_ar,
-      use: row.usage_instructions_ar,
+      ingredients: localizedValue(row.ingredients_en, row.ingredients_ar, language),
+      use: localizedValue(row.usage_instructions_en, row.usage_instructions_ar, language),
       skin: row.skin_types ?? [],
       concern: row.concerns ?? [],
       currency: STORE_CURRENCY,
@@ -118,15 +124,17 @@ async function fetchProducts(): Promise<StoreProduct[]> {
 }
 
 export function useStoreProducts() {
+  const { language } = useLanguage();
   return useQuery({
-    queryKey: ["supabase", "products"],
-    queryFn: fetchProducts,
+    queryKey: ["supabase", "products", language],
+    queryFn: () => fetchProducts(language),
     staleTime: 30_000,
     refetchOnWindowFocus: true,
   });
 }
 
 export function StoreProvider({ children }: { children: ReactNode }) {
+  const { t } = useLanguage();
   const { user, loading: authLoading } = useAuth();
   const userId = user?.id ?? null;
   const [lines, setLines] = useState<BagLine[]>(() =>
@@ -149,9 +157,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       localStorage.setItem(BAG_STORAGE_KEY, JSON.stringify(lines));
       setStorageError("");
     } catch {
-      setStorageError("تعذّر حفظ السلة على هذا الجهاز؛ قد لا تبقى بعد إغلاق الصفحة.");
+      setStorageError(t("تعذّر حفظ السلة على هذا الجهاز؛ قد لا تبقى بعد إغلاق الصفحة."));
     }
-  }, [lines]);
+  }, [lines, t]);
 
   useEffect(() => {
     let active = true;
@@ -175,14 +183,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       .catch(() => {
         if (active) {
           setAccountWishlist(null);
-          setWishlistError("تعذّر تحميل مفضلات حسابكِ من Supabase. أعيدي تحميل الصفحة للمحاولة.");
+          setWishlistError(t("تعذّر تحميل مفضلات حسابكِ من Supabase. أعيدي تحميل الصفحة للمحاولة."));
         }
       })
       .finally(() => {
         if (active) setWishlistLoading(false);
       });
     return () => { active = false; };
-  }, [authLoading, userId]);
+  }, [authLoading, t, userId]);
 
   useEffect(() => {
     if (authLoading || userId) return;
@@ -213,7 +221,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const toggleWishlist = useCallback(async (productId: number): Promise<boolean> => {
     setWishlistError("");
     if (authLoading) {
-      setWishlistError("جارٍ التحقق من حسابكِ. حاولي مرة أخرى بعد اكتمال التحميل.");
+      setWishlistError(t("جارٍ التحقق من حسابكِ. حاولي مرة أخرى بعد اكتمال التحميل."));
       return false;
     }
 
@@ -230,8 +238,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     if (!current || current.userId !== userId) {
       setWishlistError(
         wishlistLoading
-          ? "جارٍ تحميل مفضلات حسابكِ. حاولي مرة أخرى بعد اكتمال التحميل."
-          : "تعذّر تحميل مفضلات حسابكِ. أعيدي تحميل الصفحة للمحاولة.",
+          ? t("جارٍ تحميل مفضلات حسابكِ. حاولي مرة أخرى بعد اكتمال التحميل.")
+          : t("تعذّر تحميل مفضلات حسابكِ. أعيدي تحميل الصفحة للمحاولة."),
       );
       return false;
     }
@@ -257,12 +265,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       });
       return true;
     } catch {
-      setWishlistError("تعذّر حفظ التغيير في المفضلة. تحققي من الاتصال وحاولي مرة أخرى.");
+      setWishlistError(t("تعذّر حفظ التغيير في المفضلة. تحققي من الاتصال وحاولي مرة أخرى."));
       return false;
     } finally {
       wishlistLocks.current.delete(lock);
     }
-  }, [accountWishlist, authLoading, userId, wishlistLoading]);
+  }, [accountWishlist, authLoading, t, userId, wishlistLoading]);
 
   const value = useMemo(
     () => ({
@@ -311,11 +319,6 @@ export function productImageUrl(path: string) {
   return `${base}images/${encodeURIComponent(normalized)}`;
 }
 
-export function formatKwd(value: number) {
-  return new Intl.NumberFormat("ar-KW", {
-    style: "currency",
-    currency: STORE_CURRENCY,
-    minimumFractionDigits: 3,
-    maximumFractionDigits: 3,
-  }).format(value);
+export function formatKwd(value: number, language: Language = "ar") {
+  return formatKwdValue(value, language);
 }
