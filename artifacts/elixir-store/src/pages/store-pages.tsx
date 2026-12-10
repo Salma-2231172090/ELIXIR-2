@@ -34,6 +34,9 @@ const accountFormShape = z.object({
 });
 type AccountFormValues = z.infer<typeof accountFormShape>;
 
+// Use the verified public deployment rather than a temporary Replit preview.
+const AUTH_CONFIRMATION_REDIRECT_URL = "https://elixir-redesign.replit.app";
+
 function PageTitle({ title, description }: { title: string; description: string }) {
   useEffect(() => { document.title = `${title} | إكسير ELIXIR`; const meta = document.querySelector('meta[name="description"]') ?? document.createElement("meta"); meta.setAttribute("name", "description"); meta.setAttribute("content", description); document.head.appendChild(meta); }, [title, description]);
   return null;
@@ -275,7 +278,10 @@ export function AccountPage() {
         ? await supabase.auth.signUp({
           email: values.email.trim(),
           password: values.password,
-          options: { data: { full_name: values.name?.trim() ?? "" } },
+          options: {
+            emailRedirectTo: AUTH_CONFIRMATION_REDIRECT_URL,
+            data: { full_name: values.name?.trim() ?? "" },
+          },
         })
         : await supabase.auth.signInWithPassword({
           email: values.email.trim(),

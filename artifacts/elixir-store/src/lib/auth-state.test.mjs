@@ -154,6 +154,8 @@ test("signup and login render success only after Supabase returns without error"
   const client = await readFile(new URL("./supabase.ts", import.meta.url), "utf8");
 
   assert.match(pages, /supabase\.auth\.signUp/);
+  assert.match(pages, /AUTH_CONFIRMATION_REDIRECT_URL = "https:\/\/elixir-redesign\.replit\.app"/);
+  assert.match(pages, /emailRedirectTo:\s*AUTH_CONFIRMATION_REDIRECT_URL/);
   assert.match(pages, /supabase\.auth\.signInWithPassword/);
   assert.match(pages, /if \(result\.error\) throw result\.error;[\s\S]*تم إنشاء الحساب/);
   assert.match(pages, /authErrorMessage\(err,/);
