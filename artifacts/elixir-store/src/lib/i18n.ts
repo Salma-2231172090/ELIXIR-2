@@ -49,6 +49,7 @@ const english = JSON.parse(String.raw`{
   "العنوان طويل جداً.": "The address is too long.",
   "الكل": "All",
   "المجموعة": "Collection",
+  "المزيد": "More",
   "المخزون غير متاح · إضافة متاحة لطلب تجريبي": "Unavailable · can still be added to a demo order",
   "المخزون غير متاح · يمكن إضافته للطلب التجريبي": "Unavailable · can still be added to a demo order",
   "المكونات": "Ingredients",

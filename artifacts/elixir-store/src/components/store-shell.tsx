@@ -1,9 +1,9 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Link, useLocation } from "wouter";
-import { ArrowLeft, Globe2, Heart, Search, ShoppingBag, UserRound } from "lucide-react";
+import { ArrowLeft, ChevronDown, Globe2, Heart, Search, ShoppingBag, UserRound } from "lucide-react";
 import { useSubscribeStoreNewsletter } from "@workspace/api-client-react";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -27,6 +27,9 @@ function ShellContent({ children }: { children: ReactNode }) {
   const { language, direction, setLanguage, t } = useLanguage();
   const [location] = useLocation();
   const [message, setMessage] = useState("");
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreMenuRef = useRef<HTMLDivElement>(null);
+  const moreButtonRef = useRef<HTMLButtonElement>(null);
   const newsletter = useSubscribeStoreNewsletter();
   const newsletterSchema = z.object({
     email: z.string().trim().email(t("أدخلي بريداً إلكترونياً صحيحاً.")),
@@ -43,15 +46,55 @@ function ShellContent({ children }: { children: ReactNode }) {
       onError: () => setMessage(t("تعذّر تسجيل اشتراككِ الآن. حاولي مرة أخرى.")),
     });
   });
+  useEffect(() => {
+    setMoreOpen(false);
+  }, [location]);
+  useEffect(() => {
+    if (!moreOpen) return;
+    const closeOnOutsidePointer = (event: PointerEvent) => {
+      if (event.target instanceof Node && !moreMenuRef.current?.contains(event.target)) {
+        setMoreOpen(false);
+      }
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMoreOpen(false);
+        moreButtonRef.current?.focus();
+      }
+    };
+    document.addEventListener("pointerdown", closeOnOutsidePointer);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOnOutsidePointer);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [moreOpen]);
   return <div className="sx-store elixir" dir={direction}>
     <div className="sx-topline"><span>{t("عناية يومية، مختارة بعناية")}</span><span>{t("طلبات تجريبية · لا يوجد دفع إلكتروني")}</span></div>
     <header className="sx-header">
       <div className="sx-header-inner">
         <Brand />
         <nav className="sx-nav" aria-label={t("التنقل الرئيسي")}>
-          <Link href="/" data-testid="link-home">{t("الرئيسية")}</Link>
+          <Link href="/" data-testid="link-home" aria-current={location === "/" ? "page" : undefined}>{t("الرئيسية")}</Link>
           <Link href="/products" data-testid="link-products" aria-current={location.startsWith("/products") ? "page" : undefined}>{t("المجموعة")}</Link>
-          <Link href="/account" data-testid="link-account">{t("حسابي")}</Link>
+          <div className="sx-more" ref={moreMenuRef}>
+            <button
+              ref={moreButtonRef}
+              type="button"
+              className="sx-more-trigger"
+              aria-expanded={moreOpen}
+              aria-controls="sx-more-menu"
+              aria-label={t("المزيد")}
+              data-testid="button-more-navigation"
+              onClick={() => setMoreOpen((open) => !open)}
+            >
+              {t("المزيد")}<ChevronDown size={14} aria-hidden="true" />
+            </button>
+            <div id="sx-more-menu" className="sx-more-panel" hidden={!moreOpen}>
+              <Link href="/account" data-testid="menu-link-account" aria-current={location.startsWith("/account") || location.startsWith("/orders/") ? "page" : undefined} onClick={() => setMoreOpen(false)}>{t("حسابي وطلباتي")}</Link>
+              <Link href="/guest-orders" data-testid="menu-link-guest-orders" aria-current={location.startsWith("/guest-orders") ? "page" : undefined} onClick={() => setMoreOpen(false)}>{t("طلبات الضيوف")}</Link>
+            </div>
+          </div>
           <label className="sx-language-switch">
             <Globe2 size={15} aria-hidden="true" />
             <span>{t("اللغة")}</span>

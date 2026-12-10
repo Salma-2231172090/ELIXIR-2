@@ -26,6 +26,15 @@
 .sx-nav { display: flex; align-items: center; gap: 28px; white-space: nowrap; font-size: 12px; }
 .sx-nav a { padding-block: 8px; color: var(--sx-ink-soft); transition: color .2s ease; }
 .sx-nav a:hover, .sx-nav a[aria-current="page"] { color: var(--sx-blue-deep); }
+.sx-more { position: relative; display: flex; align-items: center; }
+.sx-more-trigger { display: inline-flex; align-items: center; gap: 5px; padding-block: 8px; border: 0; background: transparent; color: var(--sx-ink-soft); font: inherit; cursor: pointer; }
+.sx-more-trigger:hover, .sx-more-trigger[aria-expanded="true"] { color: var(--sx-blue-deep); }
+.sx-more-trigger svg { transition: transform .18s ease; }
+.sx-more-trigger[aria-expanded="true"] svg { transform: rotate(180deg); }
+.sx-more-panel { position: absolute; inset-block-start: calc(100% + 8px); inset-inline-start: 0; z-index: 50; display: grid; min-width: 190px; padding: 6px; border: 1px solid var(--sx-line); background: var(--sx-paper); box-shadow: 0 12px 28px rgba(61,40,30,.14); }
+.sx-more-panel[hidden] { display: none; }
+.sx-nav .sx-more-panel a { display: block; padding: 11px 12px; color: var(--sx-ink-soft); font-size: 12px; }
+.sx-nav .sx-more-panel a:hover, .sx-nav .sx-more-panel a[aria-current="page"] { background: rgba(230,218,200,.55); color: var(--sx-blue-deep); }
 .sx-language-switch { display: inline-flex; align-items: center; gap: 5px; color: var(--sx-ink-soft); font-size: 10px; white-space: nowrap; }
 .sx-language-switch svg { flex: 0 0 auto; }
 .sx-language-switch select { max-width: 83px; padding: 4px 2px; border: 0; color: inherit; background: transparent; font-size: inherit; cursor: pointer; }
@@ -220,6 +229,10 @@
   .sx-nav a { font-size: 11px; }
   .sx-language-switch { gap: 3px; font-size: 9px; }
   .sx-language-switch select { max-width: 72px; }
+  .sx-more-trigger { font-size: 11px; }
+  .sx-more-panel { min-width: 176px; }
+  .sx-account-link { max-width: 126px; padding-inline: 6px; }
+  .sx-account-link span { max-width: 92px; }
   .sx-search { grid-row: 3; margin: 0 0 2px; }
   .sx-page { width: calc(100% - 34px); padding: 45px 0 66px; }
   .sx-page-intro { margin-bottom: 30px; }
