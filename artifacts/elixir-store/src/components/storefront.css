@@ -21,12 +21,8 @@
 .sx-topline { min-height: 32px; padding: 5px max(24px, calc((100vw - 1240px)/2)); display: flex; justify-content: space-between; background: var(--sx-ink); color: #f2e9dc; font-size: 10px; letter-spacing: .04em; }
 .sx-header { position: sticky; top: 0; z-index: 30; background: rgba(243,238,229,.94); backdrop-filter: blur(16px); border-bottom: 1px solid var(--sx-line); }
 .sx-header-inner { min-height: 86px; width: min(1240px, calc(100% - 56px)); margin: auto; display: grid; grid-template-columns: 1fr auto 1fr auto; align-items: center; gap: clamp(18px, 3.5vw, 52px); }
-.sx-brand { display: inline-flex; align-items: center; gap: 11px; width: fit-content; }
-.sx-brand-mark { width: 48px; height: 48px; border: 1px solid rgba(61,40,30,.32); border-radius: 50%; display: grid; place-items: center; color: var(--sx-ink); background: var(--sx-blue); box-shadow: inset 0 0 0 3px rgba(243,238,229,.3); }
-.sx-brand-mark svg { width: 29px; height: 26px; }
-.sx-brand b { display: block; font-size: 17px; line-height: 1.15; font-weight: 600; }
-.sx-brand small { display: block; margin-top: 3px; font-size: 9px; line-height: 1.1; color: var(--sx-ink-soft); }
-.sx-brand em { display: block; margin-top: 4px; font: normal 7px/1 "Playfair Display", serif; letter-spacing: .13em; color: var(--sx-ink-soft); }
+.sx-brand { display: inline-flex; align-items: center; justify-content: center; width: 70px; height: 66px; flex: 0 0 auto; overflow: hidden; border-radius: 50%; }
+.sx-brand-logo { display: block; width: 100%; height: 100%; object-fit: cover; }
 .sx-nav { display: flex; align-items: center; gap: 28px; white-space: nowrap; font-size: 12px; }
 .sx-nav a { padding-block: 8px; color: var(--sx-ink-soft); transition: color .2s ease; }
 .sx-nav a:hover, .sx-nav a[aria-current="page"] { color: var(--sx-blue-deep); }
@@ -185,9 +181,6 @@
 .sx-delivery-data b { color: var(--sx-ink); }
 .sx-footer { background: var(--sx-ink); color: var(--sx-paper); padding: 54px max(32px, calc((100vw - 1160px)/2)) 20px; }
 .sx-footer-inner { display: grid; grid-template-columns: 1fr .65fr 1fr; gap: 65px; padding-bottom: 44px; }
-.sx-footer .sx-brand-mark { border-color: rgba(243,238,229,.6); color: var(--sx-ink); }
-.sx-footer .sx-brand b { color: var(--sx-paper); }
-.sx-footer .sx-brand small { color: #c0afa0; }
 .sx-footer-inner > div:first-child p, .sx-newsletter p { max-width: 300px; color: #c1b3a7; font-size: 11px; line-height: 1.9; }
 .sx-footer-links { display: grid; align-content: start; gap: 11px; font-size: 11px; color: #d0c2b5; }
 .sx-footer-links b, .sx-newsletter > b { color: var(--sx-blue); font-size: 12px; font-weight: 500; margin-bottom: 4px; }
@@ -216,9 +209,7 @@
 @media (max-width: 640px) {
   .sx-topline { min-height: 28px; padding-inline: 18px; font-size: 9px; }
   .sx-header-inner { width: calc(100% - 32px); min-height: 68px; grid-template-columns: 1fr auto; gap: 8px 12px; }
-  .sx-brand-mark { width: 40px; height: 40px; }
-  .sx-brand-mark svg { width: 24px; height: 22px; }
-  .sx-brand b { font-size: 15px; }
+  .sx-brand { width: 54px; height: 51px; }
   .sx-header-actions { gap: 0; }
   .sx-icon-link { width: 33px; height: 34px; }
   .sx-nav { grid-column: 1 / -1; grid-row: 2; justify-self: stretch; justify-content: space-around; gap: 5px; padding: 1px 0 8px; border-top: 1px solid var(--sx-line); }

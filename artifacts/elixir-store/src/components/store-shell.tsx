@@ -18,8 +18,8 @@ const newsletterSchema = z.object({
 type NewsletterValues = z.infer<typeof newsletterSchema>;
 
 function Brand() {
-  return <Link href="/" className="sx-brand" aria-label="إكسير، الصفحة الرئيسية" data-testid="link-brand-home">
-    <span className="sx-brand-mark" aria-hidden="true"><svg viewBox="0 0 52 44"><path d="M25 38C18 28 13 17 8 5c10 3 18 10 19 21C28 17 35 9 45 5c-3 12-8 22-17 33M11 16c7 1 12 5 15 11m15-11c-6 1-11 5-14 11M26 38C20 34 14 32 7 33m20 5c6-5 12-7 19-8" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round"/><circle cx="42" cy="5" r="3.2" fill="currentColor"/></svg></span><span><b>إكسير</b><small>نقاء يتجدّد</small><em dir="ltr">ELIXIR · KUWAIT</em></span>
+  return <Link href="/" className="sx-brand" aria-label="ELIXIR | إكسير، الصفحة الرئيسية" data-testid="link-brand-home">
+    <img className="sx-brand-logo" src={`${import.meta.env.BASE_URL}images/elixir-brand-logo.png`} alt="ELIXIR | إكسير" width={70} height={66} />
   </Link>;
 }
 
